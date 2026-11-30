@@ -23,13 +23,16 @@ dependencies = [
     "langgraph",
     "langchain_ollama",
     "langchain_core",
-    "pydantic"
+    "uvicorn",
+    "pydantic",
+    "fastapi"
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
     "optuna",
+    "httpx"
 ]
 
 [project.scripts]
