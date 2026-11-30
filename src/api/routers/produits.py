@@ -16,7 +16,12 @@ CodeBarres = Annotated[
     ),
 ]
 
-ERREUR_404 = {404: {"description": "Produit inconnu"}}
+ERREUR_404 = {
+    404: {
+        "description": "Produit inconnu",
+        "content": {"application/json": {"example": {"detail": "Produit inconnu"}}},
+    }
+}
 
 
 def produit_ou_404(code: str):
@@ -28,6 +33,7 @@ def produit_ou_404(code: str):
 
 @router.get("/{code}", responses=ERREUR_404, summary="Lire un produit")
 def lire_produit(code: CodeBarres) -> Produit:
+    """Renvoie le nom, la marque et les valeurs pour 100 g. Une valeur inconnue vaut `null`."""
     produit = produit_ou_404(code)
     return Produit(
         code=produit["code"],
@@ -42,6 +48,7 @@ def lire_produit(code: CodeBarres) -> Produit:
 
 @router.get("/{code}/score", responses=ERREUR_404, summary="Lire le Nutri-Score")
 def lire_score(code: CodeBarres) -> Score:
+    """Renvoie le Nutri-Score enregistré dans les données (il n'est pas prédit par un modèle)."""
     produit = produit_ou_404(code)
     return Score(
         code=produit["code"],
@@ -52,6 +59,10 @@ def lire_score(code: CodeBarres) -> Score:
 
 @router.get("/{code}/substituts", responses=ERREUR_404, summary="Proposer de meilleurs produits")
 def lire_substituts(code: CodeBarres) -> list[Substitut]:
+    """Renvoie au plus 5 produits de la même catégorie, mieux notés, du meilleur au moins bon.
+
+    Si aucun produit n'est mieux noté, la liste est vide (code 200).
+    """
     produit = produit_ou_404(code)
     resultats = []
     for substitut in chercher_substituts(produit):
