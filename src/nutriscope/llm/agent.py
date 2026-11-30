@@ -16,7 +16,8 @@ model = ChatOllama(
     base_url=OLLAMA_URL,
     temperature=0,
     reasoning=False,
-    num_predict=300
+    num_predict=300,
+    client_kwargs={'timeout': 60}
 )
 
 tools = [
@@ -34,6 +35,26 @@ questions = [
     'Le pain contient-il des arachides ? Je suis allergique.',
     'Quelle est la capitale de l\'Italie ?'
 ]
+
+def demander(question: str) -> str:
+    agent = create_agent(
+        model,
+        tools=tools,
+        system_prompt=SYSTEM_PROMPT_V2
+    )
+
+    result = agent.invoke(
+        {
+            'messages': [
+                {
+                    'role': 'user',
+                    'content': question
+                }
+            ]
+        }
+    )
+
+    return result['messages'][-1].text
 
 if __name__ == '__main__':
     print("🤖 Assistant NutriScope")
