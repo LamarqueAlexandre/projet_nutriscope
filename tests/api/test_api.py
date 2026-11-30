@@ -1,5 +1,6 @@
-"""Tests des trois routes GET. Lancer depuis la racine : python -m pytest tests/api -v"""
+"""Tests des quatre routes de l'API. Lancer depuis la racine : python -m pytest tests/api -v"""
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -54,3 +55,28 @@ def test_code_inconnu(suffixe):
 def test_code_invalide(suffixe):
     reponse = client.get(f"/produits/{CODE_INVALIDE}{suffixe}")
     assert reponse.status_code == 422
+
+
+def test_assistant_repond(monkeypatch):
+    def faux_demander(question):
+        return f"Réponse à : {question}"
+
+    monkeypatch.setattr("api.routers.assistant.demander", faux_demander)
+    reponse = client.post("/assistant", json={"question": "Bonjour"})
+    assert reponse.status_code == 200
+    assert reponse.json() == {"reponse": "Réponse à : Bonjour"}
+
+
+def test_assistant_question_vide():
+    reponse = client.post("/assistant", json={"question": ""})
+    assert reponse.status_code == 422
+
+
+def test_assistant_indisponible(monkeypatch):
+    def faux_demander(question):
+        raise httpx.ConnectError("Ollama est arrêté")
+
+    monkeypatch.setattr("api.routers.assistant.demander", faux_demander)
+    reponse = client.post("/assistant", json={"question": "Bonjour"})
+    assert reponse.status_code == 503
+    assert reponse.json() == {"detail": "Assistant indisponible"}

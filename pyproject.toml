@@ -25,14 +25,14 @@ dependencies = [
     "langchain_core",
     "uvicorn",
     "pydantic",
-    "fastapi"
+    "fastapi",
+    "httpx"
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
     "optuna",
-    "httpx"
 ]
 
 [project.scripts]

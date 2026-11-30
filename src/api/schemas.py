@@ -19,3 +19,19 @@ class Score(BaseModel):
 
 class Substitut(Score):
     nom: str | None = Field(description="Nom du produit", examples=["Soupe de légumes"])
+
+
+class QuestionEntree(BaseModel):
+    question: str = Field(
+        min_length=1,
+        max_length=500,
+        description="Question posée à l'assistant",
+        examples=["Le coca, est-ce un bon produit ?"],
+    )
+
+
+class ReponseSortie(BaseModel):
+    reponse: str = Field(
+        description="Réponse de l'assistant",
+        examples=["Le coca a un Nutri-Score E."],
+    )
