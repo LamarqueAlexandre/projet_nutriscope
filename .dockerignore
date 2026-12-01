@@ -1,0 +1,12 @@
+.env
+.git
+.venv
+data/
+img/
+notebooks/
+docs/
+resultats/
+atelier_scanner_etiquettes/
+brouillons/
+**/__pycache__
+**/*.egg-info
