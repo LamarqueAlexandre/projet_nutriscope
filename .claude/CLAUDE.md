@@ -61,7 +61,7 @@ Sections : besoin et architecture (mots de l'apprenant) ; objections, décision,
 
 ## Git
 - `main` (protégée) ← `dev` ← `feat/tpXX-...`, `fix/...`, `docs/...` ou `chore/...` ; une PR par bloc vers `dev`.
-- Conventional Commits en anglais, avec l'issue s'il y en a une. Merge `dev` → `main` et tag à chaque jalon (`v0.1` = J1, `v0.2` = J2, … `v1.0` = J6).
+- Commits au format `type(périmètre): description`, en français et au présent, périmètre obligatoire, avec l'issue s'il y en a une. Exemple : `fix(nettoyage): corrige les valeurs négatives (#12)`. Types : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. Merge `dev` → `main` et tag à chaque jalon (`v0.1` = J1, `v0.2` = J2, … `v1.0` = J6).
 - Jamais de réécriture de l'historique poussé sans accord.
 - Données brutes et secrets hors du dépôt (`.env`, avec `.env.example` versionné).
 
