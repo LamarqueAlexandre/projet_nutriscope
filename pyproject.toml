@@ -19,11 +19,21 @@ dependencies = [
     "python-dotenv",
     "seaborn",
     "openai",
+    "chromadb == 1.5.9",
+    "langchain",
+    "langgraph",
+    "langchain_ollama",
+    "langchain_core",
+    "uvicorn",
+    "pydantic",
+    "fastapi",
+    "httpx"
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "optuna",
 ]
 
 [project.scripts]
