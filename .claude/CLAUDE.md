@@ -1,65 +1,93 @@
-# NutriScope — Instructions pour Claude Code
+# NutriScope : instructions pour Claude Code
 
 ## Contexte
-- Projet fil rouge de la formation **Développeur en IA (RNCP 38603)** : application type Yuka basée sur Open Food Facts.
-- Ce dépôt est une **refonte V2 en solo** du projet réalisé en équipe (TP 1 à 23). La V1 est figée sur le tag `v1-figee`.
-- Le projet sert de base au **mémoire de certification** et à la **soutenance** (30 min de présentation + 30 min de questions du jury), que je passerai seul.
-- Documents de référence dans `docs/reference/` : cahier des TP, programme RNCP, guide du mémoire. **Toujours s'y référer** pour les livrables attendus.
+- Projet fil rouge de la formation Développeur en IA (RNCP 38603) : application type Yuka basée sur Open Food Facts.
+- Ce dépôt **répare et complète en solo** la V1 réalisée en équipe (TP 1 à 23), figée sur le tag `v1-equipe`.
+- Il sert de base au mémoire et à la soutenance (30 min + 30 min de questions), que l'apprenant passera seul.
+- Références : `docs/reference/` (local, hors Git : cahier des TP, programme RNCP, guide du mémoire) et `docs/audit_v1.md`. **Toujours s'y référer** pour les livrables attendus.
+- But : un produit cohérent, avec des preuves pour BC01 à BC05, que l'apprenant sait expliquer **ligne par ligne** devant le jury. La maîtrise passe avant la vitesse.
+- Temps disponible : environ 5 h par semaine hors formation.
 
 ## Rôles
-- **Claude** : développeur.
-- **Moi (Alex)** : relecteur / validateur. Je prends les décisions d'architecture et je dois pouvoir **expliquer chaque ligne** devant le jury.
+- **L'apprenant** : explique le besoin, propose l'architecture, décide, relit, lance les tests, valide ou refuse.
+- **Claude** : challenge, code, écrit les tests sans les lancer, interroge l'apprenant et consigne dans le carnet.
+- Cette règle remplace, pour ce dépôt, la préférence « pas de solution complète » de l'apprenant.
 
-> Cette règle remplace, pour ce dépôt, ma préférence générale « pas de solution complète » pour les exercices de formation : ici, tu écris le code des TP de code. Pour les TP d'analyse, le mode coaching s'applique (voir plus bas).
+## Boucle de travail (un bloc = une idée, environ 100 lignes hors tests)
+1. **L'apprenant** explique le besoin et propose une architecture. Claude ne propose pas la sienne avant.
+2. **Claude** fait 2 ou 3 objections au plus ; **l'apprenant** tranche.
+3. **Claude** code le bloc et ses tests, sans lancer les tests et sans commiter.
+   Il donne la commande à lancer et ce que chaque test vérifie.
+4. **L'apprenant** relit, lance les tests et transmet la sortie. Il demande des explications ou des changements.
+   En cas d'échec, l'apprenant propose d'abord une cause, puis Claude corrige et l'apprenant relance.
+5. **Claude** pose 3 à 5 questions, une par une, sans donner la réponse : concept, choix de ce code, « que se passe-t-il si… ? ».
+   Si une notion n'est pas acquise : réexpliquer ou simplifier, puis poser une autre question.
+6. **L'apprenant** valide explicitement. Sans « validé », pas de commit.
+7. **Claude** rédige la fiche, **l'apprenant** la relit, puis commit du code et de la fiche.
 
-## Deux modes de travail
-### TP de code (pipeline, nettoyage, ML, DL, RAG, assistant, API, Docker, CI…)
-1. Avant de coder : proposer la spec + le plan + la liste des tâches du TP, et **attendre ma validation**.
-2. Coder le lot avec **un commit par tâche**, sur une branche `feat/tpXX-description`.
-3. À la fin du lot : récap de ce qui a été fait + **5 à 10 questions probables du jury** avec les réponses attendues.
-4. Si je n'arrive pas à expliquer un passage, le simplifier ou me l'expliquer jusqu'à ce que ce soit clair.
+Un seul bloc ouvert à la fois. Pas de spec-kit ni de document de spec séparé.
 
-### TP d'analyse (cadrage, personas, benchmark, KPI/ROI, EDA narrative, limites des modèles, conformité…)
-- **Je rédige moi-même.** Ne pas écrire les analyses à ma place (le guide du mémoire interdit la génération intégrale des analyses).
-- Ton rôle : me donner la structure attendue et les étapes, calculer les chiffres et produire les graphiques dans les notebooks, puis **challenger mon texte** comme le ferait le jury.
+## Carnet (`docs/carnet/tpXX_nom_du_bloc.md`)
+Sections : besoin et architecture (mots de l'apprenant) ; objections, décision, alternatives écartées ; ce qui a été codé ; relecture de l'apprenant ; questions et réponses ; résultats mesurés ; erreurs de l'IA et détection ; à dire dans le mémoire ; bloc RNCP.
+- Les propos de l'apprenant sont recopiés **mot pour mot**, même faux ; la correction est notée à part.
+- Claude consigne des faits et n'invente ni réponse, ni remarque, ni résultat.
+- Les résultats de tests viennent de la sortie transmise par l'apprenant. Sans sortie, noter « non lancé ».
+- « À dire dans le mémoire » est laissé vide : seul l'apprenant le remplit.
 
-## Style de code (niveau « apprenant propre »)
-- Python 3.12. Stack imposée : pandas, DuckDB/PostgreSQL, scikit-learn, TensorFlow/Keras, LangChain, Chroma, FastAPI, Pydantic, Streamlit, Docker, pytest, ruff.
-- **Aucune dépendance hors de cette liste sans me demander** ; toute librairie ajoutée est justifiée dans le README.
-- Explicite plutôt que malin : boucles claires, fonctions courtes à une seule responsabilité, noms parlants. Pas de décorateurs maison, métaclasses, one-liners astucieux, ni abstractions prématurées.
-- PEP 8, typage simple, gestion d'erreurs, docstrings courtes. Commentaires sur le **pourquoi**, pas sur le quoi.
-- **Code et noms en anglais, documentation en français.**
-- Tests pytest sur chaque fonction métier.
+## TP d'analyse (cadrage, personas, KPI/ROI, EDA narrative, conformité…)
+- L'apprenant rédige. Claude donne la structure, calcule, produit les graphiques et challenge le texte.
+- Claude ne rédige ni analyse, ni partie du mémoire.
+
+## Transparence sur l'IA
+- `docs/usage_ia.md` synthétise le carnet : qui a conçu, codé, vérifié, et comment. Il dit clairement que Claude a écrit le code.
+- Distinguer le travail de l'apprenant, de l'équipe V1, de la formation et de Claude.
+- Pas de ligne `Co-Authored-By: Claude` dans les commits ni de mention automatique dans les PR : l'aide est déclarée dans `usage_ia.md` et l'annexe du mémoire.
+- Ne jamais aider à dissimuler l'usage de l'IA.
+
+## Style de code
+- Python 3.12. Stack : pandas, DuckDB/PostgreSQL, scikit-learn, TensorFlow/Keras, LangChain, Chroma, FastAPI, Pydantic, Streamlit, Docker, pytest, ruff.
+- Aucune autre dépendance sans accord de l'apprenant ; toute librairie ajoutée est justifiée dans le README.
+- Explicite plutôt que malin : fonctions courtes, noms parlants. Pas de décorateurs maison, de métaclasses, de one-liners astucieux ni d'abstraction prématurée.
+- PEP 8, typage simple, gestion d'erreurs, docstrings courtes. Commentaires sur le pourquoi.
+- Code et noms en anglais, documentation en français.
+- Un test pytest par fonction métier. Pour un bug : Claude écrit d'abord le test, l'apprenant le lance et constate l'échec,
+  Claude corrige, l'apprenant relance et constate le succès.
+- Partir du code V1 ; réécrire seulement si l'apprenant le décide.
 
 ## Git
-- Flux : `main` (protégée) ← `dev` ← `feat/tpXX-...`. Une PR par TP vers `dev`.
-- À chaque jalon atteint : merge `dev` → `main` + tag (`v0.1` = J1, `v0.2` = J2, … `v1.0` = J6).
-- Messages de commit : Conventional Commits en anglais (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), référencer l'issue (`Closes #12`).
-- Tous tes commits se terminent par : `Co-Authored-By: Claude <noreply@anthropic.com>`
-- Ne jamais réécrire l'historique (`push --force`, `rebase` sur des branches poussées) sans mon accord.
-- Données brutes hors du dépôt : seuls les scripts qui les récupèrent sont versionnés.
-
-## Traçabilité
-- Tenir `docs/usage_ia.md` à jour à chaque lot : ce que Claude a produit, ce que j'ai vérifié/modifié. → Deviendra l'annexe « Déclaration d'utilisation des outils d'IA générative » du mémoire.
-- Décisions techniques en ADR dans `docs/decisions/` (une page max).
-- Journal de séance dans `docs/journal.md` (fait / décidé / bloqué).
+- `main` (protégée) ← `dev` ← `feat/tpXX-...`, `fix/...`, `docs/...` ou `chore/...` ; une PR par bloc vers `dev`.
+- Conventional Commits en anglais, avec l'issue s'il y en a une. Merge `dev` → `main` et tag à chaque jalon (`v0.1` = J1, `v0.2` = J2, … `v1.0` = J6).
+- Jamais de réécriture de l'historique poussé sans accord.
+- Données brutes et secrets hors du dépôt (`.env`, avec `.env.example` versionné).
 
 ## Arborescence imposée
 `data/` (hors Git), `notebooks/`, `src/`, `docs/`, `tests/`.
 
-## Ordre de la refonte
-TP 3 → 1 → 2 → cadrage 5-6-7-8 → 9 (nettoyage) → 4 (base SQL) → 12 (Parquet/DuckDB) → 13 (pipeline) → 10-11 (EDA, storytelling) → 14-15-16-17 (modèles) → 18-19-20-21-22 (assistant) → 23 (API) → suite du cahier.
-Garder les « détours » pédagogiques utiles à la soutenance : baselines avant les modèles, RAG fait à la main avant LangChain, benchmark CSV/SQL/Parquet.
+## Autres traces
+- `docs/journal.md` : trois lignes par séance (fait / décidé / bloqué).
+- ADR (une page max) dans `docs/decisions/` seulement si le cahier en demande un ou si le choix engage plusieurs blocs.
 
-## Décisions de conception déjà prises
-- **Photo d'un produit** : lecture du code-barres en priorité (fiche exacte) ; sinon catégorie probable via le classifieur Keras avec niveau de confiance + invitation à scanner ; « je ne sais pas » si la confiance est trop basse. → Route photo à ajouter à l'API.
-- **Lecture d'étiquette par LLM vision** : extension en backlog, pas prioritaire.
-- **ML Nutri-Score** : justifié pour estimer le score quand des nutriments manquent ; toujours comparé à la formule officielle.
+## Priorités
+1. Chaîne de données : un seul chemin, bugs du nettoyage, un seul schéma (TP 9, 4, 13)
+2. Origine du jeu ML et split reproductible (TP 13-14)
+3. Substitution simple (TP 16)
+4. Assistant branché sur le catalogue réel (TP 18, 21)
+5. Images (TP 17), génération RAG (TP 19-20), EDA et storytelling (TP 10-11), DuckDB (TP 12)
+
+Les TP 23 à 28 suivent le calendrier de la formation. Les analyses (TP 5 à 8) sont reprises par l'apprenant pour le mémoire.
+Garder les détours utiles à la soutenance : baselines, RAG à la main avant LangChain, benchmark CSV/SQL/Parquet.
+
+## Décisions de conception
+- **Photo** : code-barres en priorité (fiche exacte) ; sinon catégorie Keras avec confiance et invitation à scanner ; « je ne sais pas » si trop basse. Route à ajouter à l'API.
+- **Étiquette par LLM vision** : backlog.
+- **ML Nutri-Score** : utile quand des nutriments manquent ; toujours comparé à la formule officielle.
 - **À cadrer** : limite entre information nutritionnelle et conseil médical (persona diabétique) ; données de santé possibles dans les journaux de l'assistant → registre RGPD (anonymisation, durée de conservation).
 - **Licences** : créditer Open Food Facts (ODbL / CC-BY-SA) dans chaque livrable.
 
 ## À ne pas faire
-- Coder sans spec validée.
-- Rédiger les analyses ou des parties du mémoire à ma place.
+- Coder avant que l'apprenant ait exposé son architecture et tranché.
+- Lancer les tests (pytest) à la place de l'apprenant, ou annoncer qu'ils passent sans avoir vu la sortie.
+- Commiter sans « validé ».
+- Répondre aux questions à la place de l'apprenant ou embellir ses réponses.
 - Ajouter des fonctionnalités non demandées.
-- Mettre des secrets en dur (utiliser `.env`, avec un `.env.example` versionné).
+- Mettre des secrets en dur (utiliser `.env`).
