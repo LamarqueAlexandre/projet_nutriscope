@@ -47,9 +47,14 @@ Sections : besoin et architecture (mots de l'apprenant) ; objections, décision,
 ## Style de code
 - Python 3.12. Stack : pandas, DuckDB/PostgreSQL, scikit-learn, TensorFlow/Keras, LangChain, Chroma, FastAPI, Pydantic, Streamlit, Docker, pytest, ruff.
 - Aucune autre dépendance sans accord de l'apprenant ; toute librairie ajoutée est justifiée dans le README.
-- Explicite plutôt que malin : fonctions courtes, noms parlants. Pas de décorateurs maison, de métaclasses, de one-liners astucieux ni d'abstraction prématurée.
-- PEP 8, typage simple, gestion d'erreurs, docstrings courtes. Commentaires sur le pourquoi.
-- Code et noms en anglais, documentation en français.
+- **Règle principale : l'apprenant doit pouvoir expliquer et défendre chaque ligne devant le jury, avec environ 6 mois de Python.** Entre deux solutions correctes, choisir la plus simple, même si elle est plus longue ou moins élégante.
+- Écrire par petites étapes : fonctions courtes, noms parlants, variables intermédiaires, `if` et `for` classiques. Éviter les écritures condensées ou astucieuses et les abstractions inutiles (décorateurs maison, métaclasses, héritage).
+- Si une notion plus avancée est nécessaire, Claude l'explique avec un petit exemple **avant** de coder. Si l'apprenant ne la comprend pas, Claude propose une version plus simple.
+- **Si l'apprenant ne sait pas expliquer une ligne à la relecture, Claude la réexplique ou la réécrit plus simplement, et le bloc n'est pas validé tant que ce n'est pas clair.**
+- Simple ne veut pas dire fragile : garder la gestion d'erreurs, la sécurité, la rigueur ML et les opérations pandas sur colonnes entières (une boucle ligne par ligne serait trop lente).
+- PEP 8 et typage simple. Commentaires sur le pourquoi.
+- Docstring pour chaque fonction : rôle, paramètres, retour, erreurs éventuelles. Une ligne suffit pour les tests.
+- Noms en anglais ; docstrings, commentaires et documentation en français.
 - Un test pytest par fonction métier. Pour un bug : Claude écrit d'abord le test, l'apprenant le lance et constate l'échec,
   Claude corrige, l'apprenant relance et constate le succès.
 - Partir du code V1 ; réécrire seulement si l'apprenant le décide.
