@@ -26,7 +26,7 @@ def test_produit_connu():
 def test_score_connu():
     reponse = client.get(f"/produits/{CODE_CONNU}/score")
     assert reponse.status_code == 200
-    assert reponse.json() == {"code": CODE_CONNU, "score": 3, "lettre": "C"}
+    assert reponse.json() == {"code": CODE_CONNU, "score": 3, "lettre": "C", "explication": []}
 
 
 def test_substituts_mieux_notes():

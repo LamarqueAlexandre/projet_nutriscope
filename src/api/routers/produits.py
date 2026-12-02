@@ -1,20 +1,9 @@
-from typing import Annotated
-
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException
 
 from api.donnees import chercher_produit, chercher_substituts
-from api.schemas import Produit, Score, Substitut
+from api.schemas import CodeBarres, Produit, Score, Substitut
 
 router = APIRouter(prefix="/produits", tags=["Produits"])
-
-CodeBarres = Annotated[
-    str,
-    Path(
-        pattern=r"^([0-9]{8}|[0-9]{13})$",
-        description="Code-barres de 8 ou 13 chiffres",
-        examples=["0000112302660"],
-    ),
-]
 
 ERREUR_404 = {
     404: {

@@ -21,7 +21,7 @@
 5. **Claude** pose 3 à 5 questions, une par une, sans donner la réponse : concept, choix de ce code, « que se passe-t-il si… ? ».
    Si une notion n'est pas acquise : réexpliquer ou simplifier, puis poser une autre question.
 6. **L'apprenant** valide explicitement. Sans « validé », pas de commit.
-7. **Claude** complète la fiche `usage_ia` et les notes de révision, **l'apprenant** les relit, puis commit du code.
+7. **Claude** complète la fiche `usage_ia` et les notes de révision, **l'apprenant** les relit, puis commite le code.
 
 Un seul bloc ouvert à la fois. Pas de spec-kit ni de document de spec séparé.
 
@@ -70,6 +70,7 @@ Claude consigne des faits et n'invente ni réponse, ni remarque, ni résultat.
 - Partir du code V1 ; réécrire seulement si l'apprenant le décide.
 
 ## Git
+- Seul l'apprenant crée les branches et commite.
 - `main` (protégée) ← `dev` ← `feat/tpXX-...`, `fix/...`, `docs/...` ou `chore/...` ; une PR par bloc vers `dev`.
 - Commits au format `type(périmètre): description`, en français et au présent, périmètre obligatoire, avec l'issue s'il y en a une. Exemple : `fix(nettoyage): corrige les valeurs négatives (#12)`. Types : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. Merge `dev` → `main` et tag à chaque jalon (`v0.1` = J1, `v0.2` = J2, … `v1.0` = J6).
 - Jamais de réécriture de l'historique poussé sans accord.
@@ -102,7 +103,7 @@ Garder les détours utiles à la soutenance : baselines, RAG à la main avant La
 ## À ne pas faire
 - Coder avant que l'apprenant ait exposé sa solution, son architecture, et tranché.
 - Lancer les tests (pytest) à la place de l'apprenant, ou annoncer qu'ils passent sans avoir vu la sortie.
-- Commiter sans « validé ».
+- Créer une branche ou commiter : c'est le rôle de l'apprenant, même après « validé ».
 - Répondre aux questions à la place de l'apprenant ou embellir ses réponses.
 - Ajouter des fonctionnalités non demandées.
 - Mettre des secrets en dur (utiliser `.env`).
