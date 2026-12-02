@@ -64,6 +64,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+          ignore:
+            - __pycache__/
+            - nutriscope.egg-info/
+        - action: rebuild
+          path: ./requirements.txt
+        - action: rebuild
+          path: ./pyproject.toml
 
   front:
     build:
@@ -73,10 +85,20 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:8000
+      STREAMLIT_SERVER_RUN_ON_SAVE: "true"
     ports:
       - "127.0.0.1:8501:8501"
     depends_on:
       - api
+    develop:
+      watch:
+        - action: sync
+          path: ./src/front
+          target: /app
+          ignore:
+            - __pycache__/
+        - action: rebuild
+          path: ./docker/front/requirements.txt
 
 volumes:
   nutriscope_pgdata:
