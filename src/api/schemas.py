@@ -1,4 +1,18 @@
+from typing import Annotated
+
+from fastapi import Path
 from pydantic import BaseModel, Field
+
+# Placé ici (et non dans le routeur) pour être partagé par la vraie API et l'API factice,
+# sans que la factice importe le routeur qui charge les données réelles.
+CodeBarres = Annotated[
+    str,
+    Path(
+        pattern=r"^([0-9]{8}|[0-9]{13})$",
+        description="Code-barres de 8 ou 13 chiffres",
+        examples=["0000112302660"],
+    ),
+]
 
 
 class Produit(BaseModel):
@@ -15,6 +29,12 @@ class Score(BaseModel):
     code: str = Field(description="Code-barres", examples=["0000112302660"])
     score: int = Field(description="Score Nutri-Score (plus bas = meilleur)", examples=[3])
     lettre: str = Field(description="Lettre Nutri-Score, de A à E", examples=["C"])
+    # Liste vide par défaut : la vraie API ne calcule pas encore d'explication.
+    explication: list[str] = Field(
+        default=[],
+        description="Phrases qui expliquent le score (points forts et points faibles)",
+        examples=[["Sucres élevés : 35 g pour 100 g", "Peu de fibres : 2 g pour 100 g"]],
+    )
 
 
 class Substitut(Score):

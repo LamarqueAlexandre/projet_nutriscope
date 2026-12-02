@@ -6,6 +6,8 @@ brouillons/
 __pycache__/
 .env
 img/
-.claude/
 atelier_scanner_etiquettes/
 resultats/
+docs/reference/
+docs/carnet/
+docs/usage_ia/

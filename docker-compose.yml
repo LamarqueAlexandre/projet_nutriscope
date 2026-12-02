@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16
     container_name: nutriscope_db
     restart: unless-stopped
     environment:
@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - nutriscope_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,17 +17,91 @@ services:
       timeout: 5s
       retries: 5
 
-  # Interface web légère pour explorer les tables sans écrire de SQL (facultatif,
-  # pratique le temps de se familiariser avec le schéma). http://localhost:8080
   adminer:
-    image: adminer
+    image: adminer:6.3.1
     container_name: nutriscope_adminer
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
 
+  chroma:
+    image: chromadb/chroma:1.5.9
+    container_name: nutriscope_chroma
+    restart: unless-stopped
+    volumes:
+      - nutriscope_chroma:/data
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    container_name: nutriscope_ollama
+    restart: unless-stopped
+    volumes:
+      - nutriscope_ollama:/root/.ollama
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    container_name: nutriscope_api
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      OLLAMA_URL: http://ollama:11434
+      NUTRISCOPE_EMBED_BASE_URL: http://ollama:11434/v1
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+          ignore:
+            - __pycache__/
+            - nutriscope.egg-info/
+        - action: rebuild
+          path: ./requirements.txt
+        - action: rebuild
+          path: ./pyproject.toml
+
+  front:
+    build:
+      context: .
+      dockerfile: docker/front/Dockerfile
+    container_name: nutriscope_front
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+      STREAMLIT_SERVER_RUN_ON_SAVE: "true"
+      STREAMLIT_CLIENT_SHOW_SIDEBAR_NAVIGATION: "false"
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: sync
+          path: ./src/front
+          target: /app
+          ignore:
+            - __pycache__/
+        - action: rebuild
+          path: ./docker/front/requirements.txt
+
 volumes:
   nutriscope_pgdata:
+  nutriscope_chroma:
+  nutriscope_ollama:
