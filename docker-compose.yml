@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16
     container_name: nutriscope_db
     restart: unless-stopped
     environment:
@@ -17,10 +17,8 @@ services:
       timeout: 5s
       retries: 5
 
-  # Interface web légère pour explorer les tables sans écrire de SQL (facultatif,
-  # pratique le temps de se familiariser avec le schéma). http://localhost:8080
   adminer:
-    image: adminer
+    image: adminer:6.3.1
     container_name: nutriscope_adminer
     restart: unless-stopped
     ports:
@@ -29,7 +27,6 @@ services:
       db:
         condition: service_healthy
 
-  # Base vectorielle du RAG
   chroma:
     image: chromadb/chroma:1.5.9
     container_name: nutriscope_chroma
@@ -37,7 +34,6 @@ services:
     volumes:
       - nutriscope_chroma:/data
 
-  # Les deux modèles : qwen3:8b et qwen3-embedding:0.6b
   ollama:
     image: ollama/ollama:0.40.19
     container_name: nutriscope_ollama
@@ -45,7 +41,6 @@ services:
     volumes:
       - nutriscope_ollama:/root/.ollama
 
-  # Code Python : api + nutriscope + rag
   api:
     build:
       context: .
@@ -66,12 +61,10 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/app/data
-    # Pas de dépendance à ollama : l'API doit démarrer même sans lui
     depends_on:
       db:
         condition: service_healthy
 
-  # Interface utilisateur : ne connaît que l'API
   front:
     build:
       context: .

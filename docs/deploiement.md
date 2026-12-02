@@ -61,3 +61,25 @@ Les builds et les tailles d'images sont lus avec `docker buildx history ls` et `
 - `postgres:16` et `adminer:latest` ne sont pas figés à une version précise : leur contenu et leur taille
   peuvent changer entre deux téléchargements.
 - À ce stade, l'API et le front sont provisoires.
+
+## Versions des dépendances Python
+
+`requirements.txt` fige les versions exactes de toutes les dépendances de l'API, directes et indirectes.
+Il est généré dans un conteneur Linux vierge, avec la même image de base que l'API, à partir de
+`pyproject.toml`. Le `.venv` local n'est pas utilisé : il a été installé sous Windows et contient des
+outils de développement.
+
+Après toute modification des dépendances dans `pyproject.toml`, régénérer le fichier depuis la racine
+du projet (cmd), puis remettre l'en-tête de commentaires en haut du fichier :
+
+```bat
+docker run --rm -v "%cd%:/projet:ro" python:3.12.16-slim sh -c "cp -r /projet/pyproject.toml /projet/src /tmp/ && cd /tmp && pip install --no-cache-dir --quiet --root-user-action=ignore . && pip freeze --exclude nutriscope" > requirements.txt
+```
+
+Le front a son propre fichier, `docker/front/requirements.txt`. Il ne dépend pas de `pyproject.toml` :
+ses dépendances directes (`streamlit`, `requests`) sont nommées dans la commande. Pour en ajouter une,
+l'ajouter à la fin de la commande, régénérer, puis remettre l'en-tête :
+
+```bat
+docker run --rm python:3.12.16-slim sh -c "pip install --no-cache-dir --quiet --root-user-action=ignore streamlit requests && pip freeze" > docker\front\requirements.txt
+```
