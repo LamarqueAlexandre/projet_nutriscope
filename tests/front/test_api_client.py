@@ -89,3 +89,100 @@ def test_api_too_slow_raises_api_error(monkeypatch):
     replace_requests_get(monkeypatch, error=requests.Timeout())
     with pytest.raises(ApiError, match="trop de temps"):
         search_products("yaourt")
+
+
+def test_get_product_known_code(monkeypatch):
+    """Code connu : la fiche est renvoyée telle quelle, via GET /produits/{code}."""
+    product = {"code": "2000000000002", "nom": "Yaourt nature (fictif)"}
+    calls = replace_requests_get(monkeypatch, response=FakeResponse(200, product))
+
+    assert api_client.get_product("2000000000002") == product
+    assert calls[0]["url"].endswith("/produits/2000000000002")
+
+
+def test_get_product_unknown_code_returns_none(monkeypatch):
+    """Code inconnu (404) : None, pas d'erreur."""
+    replace_requests_get(monkeypatch, response=FakeResponse(404, {"detail": "Produit inconnu"}))
+    assert api_client.get_product("9999999999999") is None
+
+
+def test_get_score_uses_score_route(monkeypatch):
+    """Le score expliqué vient de GET /produits/{code}/score."""
+    score = {"code": "2000000000002", "score": 0, "lettre": "A", "explication": ["Peu de sucres"]}
+    calls = replace_requests_get(monkeypatch, response=FakeResponse(200, score))
+
+    assert api_client.get_score("2000000000002") == score
+    assert calls[0]["url"].endswith("/produits/2000000000002/score")
+
+
+def test_get_score_unknown_code_returns_none(monkeypatch):
+    """Score d'un code inconnu (404) : None."""
+    replace_requests_get(monkeypatch, response=FakeResponse(404, {"detail": "Produit inconnu"}))
+    assert api_client.get_score("9999999999999") is None
+
+
+def test_get_product_server_error_raises_api_error(monkeypatch):
+    """Erreur serveur (500) sur la fiche : ApiError."""
+    replace_requests_get(monkeypatch, response=FakeResponse(500))
+    with pytest.raises(ApiError):
+        api_client.get_product("2000000000002")
+
+
+def test_get_substitutes_uses_substitutes_route(monkeypatch):
+    """Les alternatives viennent de GET /produits/{code}/substituts, renvoyées telles quelles."""
+    substitutes = [{"code": "2000000000005", "nom": "Galettes de riz (fictif)", "score": -1, "lettre": "A"}]
+    calls = replace_requests_get(monkeypatch, response=FakeResponse(200, substitutes))
+
+    assert api_client.get_substitutes("2000000000001") == substitutes
+    assert calls[0]["url"].endswith("/produits/2000000000001/substituts")
+
+
+def test_get_substitutes_unknown_code_returns_empty_list(monkeypatch):
+    """Code inconnu (404) : liste vide, pas d'erreur."""
+    replace_requests_get(monkeypatch, response=FakeResponse(404, {"detail": "Produit inconnu"}))
+    assert api_client.get_substitutes("9999999999999") == []
+
+
+def replace_requests_post(monkeypatch, response=None, error=None):
+    """Remplace requests.post : renvoie `response` ou lève `error`, et note l'URL et le JSON reçus."""
+    calls = []
+
+    def fake_post(url, json=None, timeout=None):
+        calls.append({"url": url, "json": json, "timeout": timeout})
+        if error is not None:
+            raise error
+        return response
+
+    monkeypatch.setattr(api_client.requests, "post", fake_post)
+    return calls
+
+
+def test_ask_assistant_returns_reply(monkeypatch):
+    """La question part en JSON vers POST /assistant, avec le délai long ; la réponse texte est renvoyée."""
+    calls = replace_requests_post(monkeypatch, response=FakeResponse(200, {"reponse": "Bonjour"}))
+
+    assert api_client.ask_assistant("Bonjour ?") == "Bonjour"
+    assert calls[0]["url"].endswith("/assistant")
+    assert calls[0]["json"] == {"question": "Bonjour ?"}
+    assert calls[0]["timeout"] == api_client.ASSISTANT_TIMEOUT_SECONDS
+
+
+def test_ask_assistant_unavailable_raises_api_error(monkeypatch):
+    """Assistant indisponible (503) : ApiError qui le dit."""
+    replace_requests_post(monkeypatch, response=FakeResponse(503, {"detail": "Assistant indisponible"}))
+    with pytest.raises(ApiError, match="assistant est indisponible"):
+        api_client.ask_assistant("Bonjour ?")
+
+
+def test_ask_assistant_too_slow_raises_api_error(monkeypatch):
+    """Assistant trop lent : ApiError qui parle du délai."""
+    replace_requests_post(monkeypatch, error=requests.Timeout())
+    with pytest.raises(ApiError, match="trop de temps"):
+        api_client.ask_assistant("Bonjour ?")
+
+
+def test_ask_assistant_invalid_question_raises_api_error(monkeypatch):
+    """Question refusée (422) : ApiError qui rappelle la longueur attendue."""
+    replace_requests_post(monkeypatch, response=FakeResponse(422))
+    with pytest.raises(ApiError, match="entre 1 et 500"):
+        api_client.ask_assistant("x")

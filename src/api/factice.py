@@ -4,19 +4,25 @@ Elle respecte le même contrat que la vraie API (mêmes schémas, mêmes codes d
 pour que le front n'ait rien à changer le jour où on branche la vraie API.
 """
 
+import time
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 
-from api.schemas import CodeBarres, Produit, Score
+from api.schemas import CodeBarres, Produit, QuestionEntree, ReponseSortie, Score, Substitut
 
 app = FastAPI(title="API NutriScope (provisoire, données fictives)")
+
+MAX_SUBSTITUTES = 5
+# Lenteur simulée pour voir l'état « l'assistant réfléchit » ; les tests la mettent à 0.
+ASSISTANT_DELAY_SECONDS = 2
 
 # Produits inventés. Les codes commencent par 2 : ce préfixe est réservé à l'usage interne
 # des magasins, il ne correspond donc à aucun vrai produit.
 FAKE_PRODUCTS = {
     "2000000000001": {
         "nom": "Biscuits au chocolat (fictif)",
+        "categorie": "biscuits",
         "marque": "Marque Démo",
         "kcal": 510.0,
         "sucres": 35.0,
@@ -32,6 +38,7 @@ FAKE_PRODUCTS = {
     },
     "2000000000002": {
         "nom": "Yaourt nature (fictif)",
+        "categorie": "produits laitiers",
         "marque": "Marque Démo",
         "kcal": 60.0,
         "sucres": 4.5,
@@ -46,6 +53,7 @@ FAKE_PRODUCTS = {
     },
     "2000000000003": {
         "nom": "Soupe de légumes (fictif)",
+        "categorie": "soupes",
         "marque": "Autre Marque Démo",
         "kcal": 40.0,
         "sucres": 2.0,
@@ -56,6 +64,51 @@ FAKE_PRODUCTS = {
         "explication": [
             "Peu de sucres : 2 g pour 100 g",
             "Sel modéré : 0,7 g pour 100 g",
+        ],
+    },
+    "2000000000004": {
+        "nom": "Biscuits secs (fictif)",
+        "categorie": "biscuits",
+        "marque": "Marque Démo",
+        "kcal": 430.0,
+        "sucres": 20.0,
+        "sel": 0.5,
+        "fibres": 3.0,
+        "score": 8,
+        "lettre": "C",
+        "explication": [
+            "Sucres modérés : 20 g pour 100 g",
+            "Énergie élevée : 430 kcal pour 100 g",
+        ],
+    },
+    "2000000000005": {
+        "nom": "Galettes de riz (fictif)",
+        "categorie": "biscuits",
+        "marque": "Autre Marque Démo",
+        "kcal": 380.0,
+        "sucres": 0.5,
+        "sel": 0.2,
+        "fibres": 4.0,
+        "score": -1,
+        "lettre": "A",
+        "explication": [
+            "Très peu de sucres : 0,5 g pour 100 g",
+            "Riche en fibres : 4 g pour 100 g",
+        ],
+    },
+    "2000000000006": {
+        "nom": "Velouté de légumes (fictif)",
+        "categorie": "soupes",
+        "marque": "Autre Marque Démo",
+        "kcal": 35.0,
+        "sucres": 1.5,
+        "sel": 0.4,
+        "fibres": 2.0,
+        "score": 0,
+        "lettre": "A",
+        "explication": [
+            "Peu de sucres : 1,5 g pour 100 g",
+            "Peu de sel : 0,4 g pour 100 g",
         ],
     },
 }
@@ -143,3 +196,54 @@ def read_score(code: CodeBarres) -> Score:
         lettre=fiche["lettre"],
         explication=fiche["explication"],
     )
+
+
+def substitute_sort_key(substitute: Substitut) -> tuple[int, str]:
+    """Clé de tri des alternatives : le meilleur score d'abord, puis le code pour départager.
+
+    Paramètre : substitute, une alternative.
+    Retour : le couple (score, code).
+    """
+    return (substitute.score, substitute.code)
+
+
+@app.get("/produits/{code}/substituts", summary="Proposer de meilleurs produits")
+def read_substitutes(code: CodeBarres) -> list[Substitut]:
+    """Renvoie au plus 5 produits fictifs de la même catégorie, mieux notés, du meilleur au moins bon.
+
+    Paramètre : code, code-barres de 8 ou 13 chiffres (sinon erreur 422).
+    Retour : la liste des alternatives, vide si aucun produit n'est mieux noté (code 200).
+    Erreur : 404 si le code est inconnu.
+    """
+    fiche = find_or_404(code)
+    substitutes = []
+    for other_code, other in FAKE_PRODUCTS.items():
+        same_category = other["categorie"] == fiche["categorie"]
+        better_score = other["score"] < fiche["score"]
+        if same_category and better_score:
+            substitutes.append(
+                Substitut(
+                    code=other_code,
+                    nom=other["nom"],
+                    score=other["score"],
+                    lettre=other["lettre"],
+                )
+            )
+    substitutes.sort(key=substitute_sort_key)
+    return substitutes[:MAX_SUBSTITUTES]
+
+
+@app.post("/assistant", summary="Poser une question à l'assistant (réponse fictive)")
+def ask_assistant(question_input: QuestionEntree) -> ReponseSortie:
+    """Renvoie une réponse fictive, après un délai qui imite la lenteur d'un vrai LLM.
+
+    Paramètre : question_input, la question (1 à 500 caractères, sinon erreur 422).
+    Retour : la réponse fictive, qui reprend la question.
+    """
+    time.sleep(ASSISTANT_DELAY_SECONDS)
+    answer = (
+        f"(Réponse fictive) Vous avez demandé : « {question_input.question} ». "
+        "L'assistant réel sera branché plus tard. "
+        "Ceci est une information nutritionnelle, pas un avis médical."
+    )
+    return ReponseSortie(reponse=answer)

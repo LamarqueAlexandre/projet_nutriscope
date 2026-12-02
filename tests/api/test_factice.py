@@ -3,15 +3,17 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from api import factice
 from api.factice import app
 
 client = TestClient(app)
 
 KNOWN_CODE = "2000000000002"
+CHOCOLATE_BISCUITS_CODE = "2000000000001"
 UNKNOWN_CODE = "9999999999999"
 INVALID_CODE = "abc"
 
-SUFFIXES = ["", "/score"]
+SUFFIXES = ["", "/score", "/substituts"]
 
 
 def test_health():
@@ -80,4 +82,49 @@ def test_unknown_code(suffix):
 def test_invalid_code(suffix):
     """Code mal formé : erreur 422."""
     response = client.get(f"/produits/{INVALID_CODE}{suffix}")
+    assert response.status_code == 422
+
+
+def test_substitutes_better_and_sorted():
+    """Biscuits au chocolat (E) : alternatives de la même catégorie, mieux notées, de la meilleure à la moins bonne."""
+    response = client.get(f"/produits/{CHOCOLATE_BISCUITS_CODE}/substituts")
+    assert response.status_code == 200
+    substitutes = response.json()
+    codes = [substitute["code"] for substitute in substitutes]
+    assert codes == ["2000000000005", "2000000000004"]
+    for substitute in substitutes:
+        assert substitute["score"] < 22
+
+
+def test_substitutes_empty_when_none_better():
+    """Yaourt nature (A), seul de sa catégorie : liste vide et code 200."""
+    response = client.get(f"/produits/{KNOWN_CODE}/substituts")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_substitutes_at_most_five(monkeypatch):
+    """Avec 6 biscuits mieux notés, l'API n'en renvoie que 5."""
+    for number in range(6):
+        code = f"299999999999{number}"
+        fake_biscuit = {"nom": f"Biscuit test {number}", "categorie": "biscuits", "score": number, "lettre": "C"}
+        monkeypatch.setitem(factice.FAKE_PRODUCTS, code, fake_biscuit)
+
+    response = client.get(f"/produits/{CHOCOLATE_BISCUITS_CODE}/substituts")
+    assert response.status_code == 200
+    assert len(response.json()) == 5
+
+
+def test_assistant_answers(monkeypatch):
+    """Une question valide reçoit une réponse fictive (délai simulé mis à 0 pour le test)."""
+    monkeypatch.setattr(factice, "ASSISTANT_DELAY_SECONDS", 0)
+    response = client.post("/assistant", json={"question": "Le yaourt nature est-il sucré ?"})
+    assert response.status_code == 200
+    assert "Réponse fictive" in response.json()["reponse"]
+
+
+@pytest.mark.parametrize("question", ["", "a" * 501])
+def test_assistant_rejects_invalid_question(question):
+    """Question vide ou de plus de 500 caractères : erreur 422."""
+    response = client.post("/assistant", json={"question": question})
     assert response.status_code == 422

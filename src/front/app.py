@@ -7,6 +7,7 @@ Aucune requête HTTP ici : tout passe par api_client.py.
 import streamlit as st
 
 from api_client import MIN_SEARCH_LENGTH, ApiError, search_products
+from components import add_clickable_card_style, show_clickable_card
 
 
 def show_product_card(product: dict) -> None:
@@ -21,9 +22,7 @@ def show_product_card(product: dict) -> None:
     if brand is None:
         brand = "Marque inconnue"
 
-    with st.container(border=True):
-        st.markdown(f"**{name}**")
-        st.caption(f"{brand} · {product['code']}")
+    show_clickable_card(product["code"], name, f"{brand} · {product['code']}")
 
 
 def show_results(text: str) -> None:
@@ -47,16 +46,13 @@ def show_results(text: str) -> None:
         show_product_card(product)
 
 
-# @st.fragment : à chaque frappe, Streamlit ne réexécute que cette fonction, pas toute la page.
 @st.fragment
 def search_section() -> None:
     """Affiche le champ de recherche et met à jour les résultats pendant la frappe."""
     typed_text = st.text_input(
         "🔍 Rechercher un produit",
         placeholder="Nom ou code-barres (8 ou 13 chiffres)",
-        # "search" ajoute une croix pour effacer le champ.
         type="search",
-        # Recherche lancée après 400 ms sans frappe : assez réactif, sans appeler l'API à chaque lettre.
         live="400ms",
     )
     cleaned_text = typed_text.strip()
@@ -70,6 +66,8 @@ def search_section() -> None:
 
 
 st.set_page_config(page_title="NutriScope", page_icon="🔍", layout="centered")
+add_clickable_card_style()
 st.title("NutriScope")
 search_section()
+st.page_link("pages/assistant.py", label="Poser une question à l'assistant", icon="💬")
 st.caption("Données : © Open Food Facts contributors (ODbL)")
