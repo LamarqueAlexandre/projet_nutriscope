@@ -1,0 +1,10 @@
+# À ajouter au compose de base sur une machine avec un GPU NVIDIA
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
