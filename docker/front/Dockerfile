@@ -1,14 +1,15 @@
 FROM python:3.12.16-slim
+
+RUN useradd --create-home nutriscope
 WORKDIR /app
 
-# Les dépendances d'abord, avec leurs versions exactes (étape mise en cache)
+RUN chown nutriscope:nutriscope /app
+
 COPY docker/front/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src/front/ .
+COPY --chown=nutriscope:nutriscope src/front/ .
 
-# Ne pas exécuter l'application en administrateur
-RUN useradd --create-home nutriscope
 USER nutriscope
 
 CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
