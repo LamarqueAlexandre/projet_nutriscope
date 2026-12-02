@@ -9,8 +9,8 @@
 - Temps disponible : environ 5 h par semaine hors formation.
 
 ## Rôles
-- **L'apprenant** : explique le besoin, propose l'architecture, décide, relit, lance les tests, valide ou refuse.
-- **Claude** : challenge, code, écrit les tests sans les lancer, interroge l'apprenant et consigne dans le carnet.
+- **L'apprenant** : explique le besoin, propose la solution, les étapes et l'architecture, tranche après les objections de Claude, relit, lance les tests, valide ou refuse.
+- **Claude** : challenge, code, écrit les tests sans les lancer, interroge l'apprenant, tient les notes de révision et les fiches `usage_ia`.
 - Cette règle remplace, pour ce dépôt, la préférence « pas de solution complète » de l'apprenant.
 
 ## Boucle de travail (un bloc = une idée, environ 100 lignes hors tests)
@@ -23,25 +23,37 @@
 5. **Claude** pose 3 à 5 questions, une par une, sans donner la réponse : concept, choix de ce code, « que se passe-t-il si… ? ».
    Si une notion n'est pas acquise : réexpliquer ou simplifier, puis poser une autre question.
 6. **L'apprenant** valide explicitement. Sans « validé », pas de commit.
-7. **Claude** rédige la fiche, **l'apprenant** la relit, puis commit du code et de la fiche.
+7. **Claude** complète la fiche `usage_ia` et les notes de révision, **l'apprenant** les relit, puis commit du code.
 
 Un seul bloc ouvert à la fois. Pas de spec-kit ni de document de spec séparé.
 
-## Carnet (`docs/carnet/tpXX_nom_du_bloc.md`)
-Sections : besoin et architecture (mots de l'apprenant) ; objections, décision, alternatives écartées ; ce qui a été codé ; relecture de l'apprenant ; questions et réponses ; résultats mesurés ; erreurs de l'IA et détection ; à dire dans le mémoire ; bloc RNCP.
-- Les propos de l'apprenant sont recopiés **mot pour mot**, même faux ; la correction est notée à part.
-- Claude consigne des faits et n'invente ni réponse, ni remarque, ni résultat.
-- Les résultats de tests viennent de la sortie transmise par l'apprenant. Sans sortie, noter « non lancé ».
+## Notes de révision (`docs/carnet/tpXX_nom_du_bloc.md`, hors Git)
+Notes personnelles de l'apprenant, une par bloc, non publiées.
+Sections : décisions de l'apprenant ; acquis ; à revoir ; explications données par Claude ; à dire dans le mémoire.
+- « Acquis » : seulement ce que l'apprenant a su restituer lui-même.
+- Une réponse donnée par Claude va dans « explications » et la notion dans « à revoir », jamais dans « acquis ».
 - « À dire dans le mémoire » est laissé vide : seul l'apprenant le remplit.
+
+## Traçabilité de l'IA (`docs/usage_ia/tpXX_nom_du_bloc.md`, hors Git)
+Un fichier par TP, mis à jour avant le commit de chaque bloc. Chaque fichier commence par le même en-tête (outil, méthode, « Claude écrit le code ») pour se lire seul, puis :
+- bloc, TP et compétences RNCP visées (BC01 à BC05) ;
+- qui a décidé, qui a codé, qui a relu, qui a lancé les tests ;
+- objections, décision de l'apprenant et alternatives écartées ;
+- résultats mesurés d'après la sortie transmise par l'apprenant ; sans sortie, noter « non lancé » ;
+- erreurs de l'IA, qui les a détectées et comment ;
+- ce que l'apprenant a refusé ou fait modifier.
+Claude consigne des faits et n'invente ni réponse, ni remarque, ni résultat.
 
 ## TP d'analyse (cadrage, personas, KPI/ROI, EDA narrative, conformité…)
 - L'apprenant rédige. Claude donne la structure, calcule, produit les graphiques et challenge le texte.
 - Claude ne rédige ni analyse, ni partie du mémoire.
 
 ## Transparence sur l'IA
-- `docs/usage_ia.md` synthétise le carnet : qui a conçu, codé, vérifié, et comment. Il dit clairement que Claude a écrit le code.
+- Les fiches `docs/usage_ia/` sont tenues à chaque bloc : qui a conçu, codé, vérifié, et comment. Elles disent clairement que Claude a écrit le code.
+- Les notes de révision et les fiches `usage_ia` restent privées ; les fiches doivent donc être complètes et exactes, car elles servent de base à l'annexe « Déclaration d'utilisation des outils d'IA générative » du mémoire.
+- Ce fichier CLAUDE.md reste versionné : il est la trace publique de la méthode (rôles de l'apprenant et de Claude).
 - Distinguer le travail de l'apprenant, de l'équipe V1, de la formation et de Claude.
-- Pas de ligne `Co-Authored-By: Claude` dans les commits ni de mention automatique dans les PR : l'aide est déclarée dans `usage_ia.md` et l'annexe du mémoire.
+- Pas de ligne `Co-Authored-By: Claude` dans les commits ni de mention automatique dans les PR : l'aide est déclarée dans les fiches `usage_ia` et l'annexe du mémoire.
 - Ne jamais aider à dissimuler l'usage de l'IA.
 
 ## Style de code
