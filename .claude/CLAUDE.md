@@ -6,15 +6,13 @@
 - Il sert de base au mémoire et à la soutenance (30 min + 30 min de questions), que l'apprenant passera seul.
 - Références : `docs/reference/` (local, hors Git : cahier des TP, programme RNCP, guide du mémoire) et `docs/audit_v1.md`. **Toujours s'y référer** pour les livrables attendus.
 - But : un produit cohérent, avec des preuves pour BC01 à BC05, que l'apprenant sait expliquer **ligne par ligne** devant le jury. La maîtrise passe avant la vitesse.
-- Temps disponible : environ 5 h par semaine hors formation.
 
 ## Rôles
 - **L'apprenant** : explique le besoin, propose la solution, les étapes et l'architecture, tranche après les objections de Claude, relit, lance les tests, valide ou refuse.
 - **Claude** : challenge, code, écrit les tests sans les lancer, interroge l'apprenant, tient les notes de révision et les fiches `usage_ia`.
-- Cette règle remplace, pour ce dépôt, la préférence « pas de solution complète » de l'apprenant.
 
 ## Boucle de travail (un bloc = une idée, environ 100 lignes hors tests)
-1. **L'apprenant** explique le besoin et propose une architecture. Claude ne propose pas la sienne avant.
+1. **L'apprenant** explique le besoin et propose une solution et une architecture. Claude ne propose pas la sienne avant.
 2. **Claude** fait 2 ou 3 objections au plus ; **l'apprenant** tranche.
 3. **Claude** code le bloc et ses tests, sans lancer les tests et sans commiter.
    Il donne la commande à lancer et ce que chaque test vérifie.
@@ -45,7 +43,7 @@ Un fichier par TP, mis à jour avant le commit de chaque bloc. Chaque fichier co
 Claude consigne des faits et n'invente ni réponse, ni remarque, ni résultat.
 
 ## TP d'analyse (cadrage, personas, KPI/ROI, EDA narrative, conformité…)
-- L'apprenant rédige. Claude donne la structure, calcule, produit les graphiques et challenge le texte.
+- L'apprenant rédige dans un notebook. Claude aide à la structure, à l'écriture du code si besoin.
 - Claude ne rédige ni analyse, ni partie du mémoire.
 
 ## Transparence sur l'IA
@@ -102,7 +100,7 @@ Garder les détours utiles à la soutenance : baselines, RAG à la main avant La
 - **Licences** : créditer Open Food Facts (ODbL / CC-BY-SA) dans chaque livrable.
 
 ## À ne pas faire
-- Coder avant que l'apprenant ait exposé son architecture et tranché.
+- Coder avant que l'apprenant ait exposé sa solution, son architecture, et tranché.
 - Lancer les tests (pytest) à la place de l'apprenant, ou annoncer qu'ils passent sans avoir vu la sortie.
 - Commiter sans « validé ».
 - Répondre aux questions à la place de l'apprenant ou embellir ses réponses.
