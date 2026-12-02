@@ -5,13 +5,24 @@ from pathlib import Path
 import requests
 from tqdm import tqdm
 
-CHUNK_SIZE = 1024 * 1024  # 1 Mio par lot
+CHUNK_SIZE = 1024 * 1024 
 TIMEOUT_SECONDS = 30
 HEADERS = {"User-Agent": "NutriScope-TP/0.1 (formation)"}
 
 
 def download_file(url: str, destination: Path) -> Path:
-    """Télécharge `url` vers `destination` en streaming, sans écraser un fichier existant."""
+    """Télécharge `url` vers `destination` en streaming, sans écraser un fichier existant.
+
+    Le fichier est d'abord écrit sous le nom `<destination>.part`, puis renommé
+    une fois complet. Si `destination` existe déjà, rien n'est téléchargé.
+
+    Paramètres : url, l'adresse du fichier à télécharger ; destination, le chemin
+    local du fichier final (les dossiers manquants sont créés).
+    Retour : le chemin `destination`, qu'il vienne d'être téléchargé ou qu'il existait déjà.
+    Erreurs : requests.HTTPError si le serveur répond par une erreur (404, 500…) ;
+    requests.Timeout ou requests.ConnectionError si le serveur ne répond pas ;
+    OSError si l'écriture sur le disque échoue (disque plein, droits).
+    """
     if destination.exists():
         print(f"{destination.name} existe déjà, téléchargement ignoré.")
         return destination
@@ -27,7 +38,7 @@ def download_file(url: str, destination: Path) -> Path:
         with (
             partial.open("wb") as file,
             tqdm(
-                total=total_bytes or None,  # None : barre sans pourcentage si la taille est inconnue
+                total=total_bytes or None, 
                 unit="B",
                 unit_scale=True,
                 unit_divisor=1024,
@@ -38,5 +49,5 @@ def download_file(url: str, destination: Path) -> Path:
                 file.write(chunk)
                 progress.update(len(chunk))
 
-    partial.replace(destination)  # le fichier final n'apparaît que s'il est complet
+    partial.replace(destination)  
     return destination
