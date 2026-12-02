@@ -39,6 +39,10 @@ dev = [
 [project.scripts]
 nutriscope = "nutriscope.cli:main"
 
+[tool.pytest.ini_options]
+# Le front n'est pas un paquet installé : on ajoute son dossier au chemin pour importer api_client dans les tests.
+pythonpath = ["src/front"]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
