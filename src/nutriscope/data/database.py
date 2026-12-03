@@ -60,7 +60,7 @@ def insert_tables(connection: Connection, tables: dict[str, pd.DataFrame]) -> No
     """
     for table_name, table in tables.items():
         print(f"Insertion de {table_name} ({len(table)} lignes)…")
-        
+
         table.to_sql(
             table_name,
             connection,

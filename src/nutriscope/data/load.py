@@ -21,7 +21,7 @@ def load_database(csv_path: Path, sql_path: Path) -> dict[str, int]:
     tables = prepare_tables(products)
 
     engine = get_engine()
-    
+
     with engine.begin() as connection:
         reset_schema(connection, sql_path)
         insert_tables(connection, tables)
