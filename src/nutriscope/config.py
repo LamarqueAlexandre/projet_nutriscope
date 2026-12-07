@@ -13,6 +13,9 @@ RAW_CSV_PATH = RAW_DIR / "food.csv.gz"
 INTERIM_DIR = DATA_DIR / "interim"
 COUNTRY_TAG = "en:france"  # format des tags Open Food Facts : "en:<pays>"
 FRANCE_CSV_PATH = INTERIM_DIR / "food_france.csv.gz"
+
+# Schéma de la base PostgreSQL (TP 4), rejoué à chaque chargement
+SCHEMA_SQL_PATH = PROJECT_ROOT / "sql" / "schema_nutriscope.sql"
 CLEAN_DIR = DATA_DIR / 'clean'
 ML_SAMPLE = CLEAN_DIR / "nutriscope_ml_sample.parquet"
 

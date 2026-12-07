@@ -1,10 +1,11 @@
-"""Ligne de commande de NutriScope : `python -m nutriscope <download|filter>`."""
+"""Ligne de commande de NutriScope : `python -m nutriscope <download|filter|load>`."""
 
 import argparse
 
 from nutriscope import config
 from nutriscope.data.download import download_file
 from nutriscope.data.filtering import extract_country
+from nutriscope.data.load import load_database
 
 BYTES_PER_GB = 1_000_000_000
 BYTES_PER_MB = 1_000_000
@@ -13,7 +14,7 @@ BYTES_PER_MB = 1_000_000
 def build_parser() -> argparse.ArgumentParser:
     """Décrit les commandes acceptées par la ligne de commande.
 
-    Retour : le parser argparse, avec les commandes `download` et `filter`.
+    Retour : le parser argparse, avec les commandes `download`, `filter` et `load`.
     """
     parser = argparse.ArgumentParser(prog="nutriscope")
     # required=True : lancer `python -m nutriscope` sans commande affiche une erreur
@@ -25,6 +26,10 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "filter",
         help="Extrait les produits français du CSV brut dans data/interim/",
+    )
+    subparsers.add_parser(
+        "load",
+        help="Recrée la base PostgreSQL et la remplit avec les produits français",
     )
     return parser
 
@@ -51,6 +56,18 @@ def run_filter() -> None:
     print(f"Fichier France : {path} ({size_mb:.0f} Mo)")
 
 
+def run_load() -> None:
+    """Recrée et remplit la base, puis affiche le nombre de lignes par table.
+
+    Erreurs : celles de load_database (CSV absent, .env incomplet, base injoignable) remontent telles quelles.
+    """
+    counts = load_database(config.FRANCE_CSV_PATH, config.SCHEMA_SQL_PATH)
+
+    print("Base chargée :")
+    for table_name, row_count in counts.items():
+        print(f"  {table_name} : {row_count} lignes")
+
+
 def main(argv: list[str] | None = None) -> None:
     """Lit la commande tapée et lance l'action correspondante.
 
@@ -65,3 +82,5 @@ def main(argv: list[str] | None = None) -> None:
         run_download()
     elif args.command == "filter":
         run_filter()
+    elif args.command == "load":
+        run_load()

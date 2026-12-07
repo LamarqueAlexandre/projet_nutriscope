@@ -67,3 +67,21 @@ def test_filter_command_calls_extract_country(monkeypatch, tmp_path: Path) -> No
     assert destination == config.FRANCE_CSV_PATH
     assert destination.parent == config.INTERIM_DIR
     assert country_tag == "en:france"
+
+
+def test_load_command_calls_load_database(monkeypatch, capsys) -> None:
+    """`load` appelle load_database avec le CSV France et le schéma SQL, puis affiche les comptes."""
+    calls = []
+
+    def fake_load_database(csv_path: Path, sql_path: Path) -> dict[str, int]:
+        calls.append((csv_path, sql_path))
+        return {"produits": 3, "marques": 2}
+
+    monkeypatch.setattr(cli, "load_database", fake_load_database)
+
+    cli.main(["load"])
+
+    assert calls == [(config.FRANCE_CSV_PATH, config.SCHEMA_SQL_PATH)]
+    output = capsys.readouterr().out
+    assert "produits : 3 lignes" in output
+    assert "marques : 2 lignes" in output

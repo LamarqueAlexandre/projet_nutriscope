@@ -1,40 +1,84 @@
-# Proposition de schéma — Base NutriScope (TP4)
+# Schéma de la base NutriScope (TP 4)
 
-Schéma retenu pour la base NutriScope, basé sur l'extrait nettoyé du périmètre
-(`produits_perimetre_clean.parquet`, 342 264 lignes) et sur les décisions du TP2/TP3 (voir
-`docs/perimetre.md`). DDL correspondant : `schema.sql`.
+Schéma retenu pour la base PostgreSQL NutriScope. Il est pensé à partir des besoins de
+l'application (fiche produit, score, substitution, assistant) et non à partir des 211 colonnes
+d'Open Food Facts.
+
+- DDL : `sql/schema_nutriscope.sql`
+- Chargement : `python -m nutriscope load` (code dans `src/nutriscope/data/` : `tables.py`
+  prépare les tables en pandas, `database.py` recrée le schéma et insère, `load.py` enchaîne)
+- Requêtes de contrôle : `sql/requetes_controle.sql`
+- Source : `data/interim/food_france.csv.gz`, les produits français extraits par
+  `python -m nutriscope filter`
+
+Données : © Open Food Facts contributors, licence ODbL ; images CC-BY-SA.
+
+## Données chargées : brutes, pas encore nettoyées
+
+Le chargement ne nettoie pas les données. Il retire seulement les lignes que PostgreSQL
+refuserait : produits sans code ou sans nom, textes contenant un caractère NUL, codes en double
+(le premier est gardé). Le nettoyage (TP 9) sera branché en amont du chargement ; la base ne
+recevra alors plus que des données propres. Plusieurs choix ci-dessous en découlent.
 
 ## Tables
 
-**`marques`** — `id` (PK), `name` (unique). `brands` est multi-valué (~12% des produits ont
-plusieurs marques séparées par une virgule) et contient des variantes d'orthographe de la même
-marque (casse, espaces, `&`/`and`) : `load_db.py::normalize_brand_key` normalise et fusionne les
-doublons, le nom canonique retenu étant l'orthographe la plus fréquente par groupe.
+**`pnns_groupes_1`** : `id` (PK), `libelle` (unique).
 
-**`categories`** — `id` (PK), `tag` (unique, valeur brute de `categories_tags`, ex.
-`en:dairies`). Tout est gardé tel quel, y compris les tags non-anglais présents dans la donnée
-source (`ar:`, `bg:`, etc.) — pas de filtrage à ce stade.
+**`pnns_groupes_2`** : `id` (PK), `libelle` (unique), `pnns_1_id` (FK vers `pnns_groupes_1`).
+Le produit ne pointe que vers son PNNS 2 ; son PNNS 1 se retrouve par jointure. Une combinaison
+incohérente (ex. PNNS 1 « Beverages » avec PNNS 2 « Sweets ») est donc impossible.
 
-**`produits`** — `code` (PK, texte : préserve les zéros de tête du code-barres),
-`product_name_main`, `nutriscore_score` (obligatoire), `nutriscore_grade` (A-E, gardé à côté de
-`nutriscore_score` malgré la dépendance qu'il introduit — dénormalisation assumée pour éviter un
-recalcul à la lecture).
+**`marques`** : `id` (PK), `libelle` (unique). `brands` est multi-valué (marques séparées par
+une virgule) : chaque valeur est découpée et débarrassée de ses espaces autour, puis gardée telle
+quelle. Les variantes d'orthographe d'une même marque (casse, `&`/`and`…) ne sont **pas**
+fusionnées à ce stade : elles donnent des marques distinctes.
 
-**`nutriments`** — `code_produit` (PK/FK vers `produits`, un-à-un), plus les 7 nutriments du
-Nutri-Score et `sodium_100g`, tous numériques.
+**`categories`** : `id` (PK), `libelle` (unique, tag OFF tel quel, ex. `en:hazelnut-spreads`).
+Tous les tags sont gardés, y compris les tags non anglais (`fr:`, `de:`…) : un usage précis
+(ex. features du modèle) filtrera à la demande.
 
-**`produits_marques`** / **`produits_categories`** — tables de liaison (`code_produit` +
-`marque_id`/`category_id`, clé composite), pour les deux relations plusieurs-à-plusieurs.
+**`produits`** : `code` (PK, `TEXT` pour préserver les zéros de tête du code-barres), `nom`
+(obligatoire), `nutriscore_score`, `nutriscore_grade`, `est_bio` (vrai si `labels_tags`
+contient `en:organic`), `image_url`, `pnns_2_id` (FK vers `pnns_groupes_2`, peut être NULL).
+
+**`nutriments`** : `code_produit` (PK et FK vers `produits`, relation un-à-un) et dix colonnes
+`NUMERIC` pour 100 g ou 100 mL : `energie_kj`, `energie_kcal`, `graisses`,
+`graisses_saturees`, `glucides`, `sucres`, `fibres`, `proteines`, `sel`,
+`fruits_legumes_legumineuses`. Les deux unités d'énergie sont stockées telles que fournies par
+OFF. NULL signifie « valeur inconnue », jamais 0.
+
+**`produits_marques`** / **`produits_categories`** : tables de liaison (`code_produit` +
+`marque_id` / `categorie_id`, clé primaire composée), pour les deux relations
+plusieurs-à-plusieurs. Un index sur `marque_id` et sur `categorie_id` accélère les recherches
+« tous les produits d'une marque / d'une catégorie ».
 
 ## Contraintes
 
-- `produits.code` : unicité garantie par la clé primaire
-- Toutes les clés étrangères avec `ON DELETE CASCADE`
-- `CHECK` sur les nutriments (bornes de plausibilité du TP2) et sur `nutriscore_grade` (A-E)
+- `produits.code` : unicité garantie par la clé primaire.
+- Intégrité référentielle : toutes les colonnes `*_id` et `code_produit` sont des clés
+  étrangères. Celles qui pointent vers `produits`, `marques` et `categories` sont en
+  `ON DELETE CASCADE` ; celle de `pnns_groupes_2` vers `pnns_groupes_1` ne l'est pas.
+- Types : nutriments en `NUMERIC`, `nutriscore_score` en `INTEGER`. Les valeurs non numériques
+  du CSV deviennent NULL au chargement.
+- **Pas de `CHECK`** de plausibilité sur les nutriments ni sur `nutriscore_grade` : les données
+  n'étant pas encore nettoyées, une seule valeur aberrante ferait échouer tout le chargement.
+- Rejouable : le DDL commence par des `DROP TABLE IF EXISTS … CASCADE`, et le chargement se fait
+  dans une seule transaction (tout ou rien).
 
 ## Normalisation
 
-Schéma en 1NF (tables de liaison pour `brands`/`categories_tags`, multi-valués), 2NF (les tables
-à clé composite ne portent aucune colonne hors clé) et 3NF à une exception assumée près :
-`nutriscore_grade` dépend de `nutriscore_score` plutôt que directement de `code` — dénormalisation
-volontaire, gardée pour la performance de lecture plutôt que recalculée à la volée.
+Schéma en 1NF (tables de liaison pour `brands` et `categories_tags`, multi-valués), 2NF (les
+tables à clé composée ne portent aucune colonne hors clé) et 3NF à une exception assumée près :
+`nutriscore_grade` dépend de `nutriscore_score` plutôt que directement de `code`.
+Dénormalisation volontaire, gardée pour la lecture plutôt que recalculée à la volée.
+
+## Évolution depuis la première version (01/09/2026)
+
+La première version du schéma (voir `docs/journal.md`, séance du 01/09) partait de l'extrait légèrement
+nettoyé du périmètre. La version actuelle lit les produits français bruts ; d'où trois écarts :
+
+| Point | Première version | Version actuelle |
+|---|---|---|
+| `CHECK` de plausibilité | Gardés en base | Retirés (données pas encore nettoyées) |
+| Énergie | `energy_kcal` seulement | `energie_kj` et `energie_kcal` |
+| Variantes de marques | Fusionnées (`normalize_brand_key`) | Gardées telles quelles |
