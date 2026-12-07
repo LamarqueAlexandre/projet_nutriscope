@@ -1,11 +1,21 @@
 """Chemins et constantes partagés par tout le projet."""
 
-from dataclasses import dataclass
 from pathlib import Path
 
-# config.py -> nutriscope/ -> src/ -> racine du projet
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / 'data'
+RAW_DIR = DATA_DIR / "raw"
+
+RAW_CSV_URL = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz"
+RAW_CSV_PATH = RAW_DIR / "food.csv.gz"
+
+# Données calculées à partir du brut (régénérables par le pipeline)
+INTERIM_DIR = DATA_DIR / "interim"
+COUNTRY_TAG = "en:france"  # format des tags Open Food Facts : "en:<pays>"
+FRANCE_CSV_PATH = INTERIM_DIR / "food_france.csv.gz"
+
+# Schéma de la base PostgreSQL (TP 4), rejoué à chaque chargement
+SCHEMA_SQL_PATH = PROJECT_ROOT / "sql" / "schema_nutriscope.sql"
 CLEAN_DIR = DATA_DIR / 'clean'
 ML_SAMPLE = CLEAN_DIR / "nutriscope_ml_sample.parquet"
 
@@ -52,33 +62,3 @@ SALT_SODIUM_REL_TOL = 0.10
 
 NUTRISCORE_GRADES = "abcde"  # les notes valides, hors "unknown" et "not-applicable"
 MIN_NUTRIENTS = 6
-
-@dataclass(frozen=True)
-class Dataset:
-    url: str
-    filename: str
-    output_suffix: str  # extension des fichiers extraits par pays
-
-
-DATASETS: dict[str, Dataset] = {
-    "parquet": Dataset(
-        url=(
-            "https://huggingface.co/datasets/openfoodfacts/product-database"
-            "/resolve/main/food.parquet"
-        ),
-        filename="food.parquet",
-        output_suffix=".parquet",
-    ),
-    "csv": Dataset(
-        url="https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz",
-        filename="food.csv.gz",
-        output_suffix=".csv.gz",
-    ),
-}
-
-DEFAULT_COUNTRY = "en:france"
-
-
-def dataset_path(name: str) -> Path:
-    """Chemin local de l'export complet (`parquet` ou `csv`)."""
-    return DATA_DIR / DATASETS[name].filename

@@ -1,6 +1,6 @@
 .venv
 *.parquet
-data/
+/data/
 brouillons/
 *.egg-info/
 __pycache__/
