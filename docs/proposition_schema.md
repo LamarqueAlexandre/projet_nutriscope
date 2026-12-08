@@ -8,17 +8,18 @@ d'Open Food Facts.
 - Chargement : `python -m nutriscope load` (code dans `src/nutriscope/data/` : `tables.py`
   prépare les tables en pandas, `database.py` recrée le schéma et insère, `load.py` enchaîne)
 - Requêtes de contrôle : `sql/requetes_controle.sql`
-- Source : `data/interim/food_france.csv.gz`, les produits français extraits par
-  `python -m nutriscope filter`
+- Source : `data/processed/food_france_clean.parquet`, les produits français nettoyés par
+  `python -m nutriscope clean` (TP 9), eux-mêmes extraits par `python -m nutriscope filter`
 
 Données : © Open Food Facts contributors, licence ODbL ; images CC-BY-SA.
 
-## Données chargées : brutes, pas encore nettoyées
+## Données chargées : nettoyées en amont
 
-Le chargement ne nettoie pas les données. Il retire seulement les lignes que PostgreSQL
-refuserait : produits sans code ou sans nom, textes contenant un caractère NUL, codes en double
-(le premier est gardé). Le nettoyage (TP 9) sera branché en amont du chargement ; la base ne
-recevra alors plus que des données propres. Plusieurs choix ci-dessous en découlent.
+Le chargement ne lit que le fichier nettoyé (TP 9) : la base ne reçoit que des données propres.
+La lecture du CSV retire les lignes que PostgreSQL refuserait (produits sans code ou sans nom,
+textes contenant un caractère NUL) ; le nettoyage garde ensuite une ligne par code-barres,
+la plus complète. Les règles et leurs effets sont dans `docs/data/rapport_nettoyage.md`.
+Plusieurs choix ci-dessous en découlent.
 
 ## Tables
 

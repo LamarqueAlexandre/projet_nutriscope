@@ -14,6 +14,11 @@ INTERIM_DIR = DATA_DIR / "interim"
 COUNTRY_TAG = "en:france"  # format des tags Open Food Facts : "en:<pays>"
 FRANCE_CSV_PATH = INTERIM_DIR / "food_france.csv.gz"
 
+# Sortie du nettoyage (TP 9) : c'est elle, et elle seule, que reçoit la base
+PROCESSED_DIR = DATA_DIR / "processed"
+CLEAN_PARQUET_PATH = PROCESSED_DIR / "food_france_clean.parquet"
+CLEANING_REPORT_PATH = PROJECT_ROOT / "docs" / "data" / "rapport_nettoyage.md"
+
 # Schéma de la base PostgreSQL (TP 4), rejoué à chaque chargement
 SCHEMA_SQL_PATH = PROJECT_ROOT / "sql" / "schema_nutriscope.sql"
 CLEAN_DIR = DATA_DIR / 'clean'

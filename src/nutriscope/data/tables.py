@@ -1,8 +1,8 @@
 """Préparation des tables de la base NutriScope (TP 4) à partir du CSV des produits français.
 
-Tout se fait en pandas, sans base de données : le CSV devient un DataFrame par table.
-Les données ne sont pas nettoyées ici (phase de nettoyage à venir) : on retire seulement
-les lignes sans code-barres et les codes en double.
+Tout se fait en pandas, sans base de données : les produits deviennent un DataFrame par table.
+read_source lit le CSV pour le nettoyage (TP 9) ; prepare_tables reçoit les produits
+déjà nettoyés (data/processed/food_france_clean.parquet).
 
 Données : © Open Food Facts contributors, licence ODbL.
 """
@@ -37,7 +37,10 @@ NUTRIENT_COLUMNS = {
     "fruits-vegetables-legumes_100g": "fruits_legumes_legumineuses",
 }
 
-SOURCE_COLUMNS = PRODUCT_COLUMNS + list(NUTRIENT_COLUMNS)
+# Lues pour le nettoyage (sel <-> sodium), mais pas stockées dans la base
+CLEANING_COLUMNS = ["sodium_100g"]
+
+SOURCE_COLUMNS = PRODUCT_COLUMNS + list(NUTRIENT_COLUMNS) + CLEANING_COLUMNS
 
 ORGANIC_TAG = "en:organic"
 
@@ -45,11 +48,12 @@ ORGANIC_TAG = "en:organic"
 def read_source(path: Path) -> pd.DataFrame:
     """Lit les colonnes utiles du CSV, retire les lignes que PostgreSQL refuserait.
 
-    Sont écartés : les produits sans code ou sans nom, les lignes dont une colonne
-    contient un caractère NUL, puis les codes en double (le premier est gardé).
+    Sont écartés : les produits sans code ou sans nom, et les lignes dont une colonne
+    contient un caractère NUL. Les codes en double sont gardés : c'est le nettoyage
+    (cleaning.deduplicate_barcodes) qui choisit la ligne la plus complète.
 
     Paramètre : path, le CSV des produits français (data/interim/food_france.csv.gz).
-    Retour : un DataFrame, une ligne par code-barres, nutriments et score en nombres.
+    Retour : un DataFrame, nutriments et score en nombres.
     Erreurs : FileNotFoundError si le fichier n'existe pas ;
     ValueError si une colonne de SOURCE_COLUMNS manque dans le CSV.
     """
@@ -70,11 +74,8 @@ def read_source(path: Path) -> pd.DataFrame:
         has_nul = has_nul | column_has_nul
     products = products[~has_nul]
 
-    # Doublons retirés en dernier : si la première ligne d'un code vient d'être
-    # écartée, une autre ligne valide du même code peut encore être gardée.
-    products = products.drop_duplicates(subset="code", keep="first")
-
-    for column in NUTRIENT_COLUMNS:
+    numeric_columns = list(NUTRIENT_COLUMNS) + CLEANING_COLUMNS
+    for column in numeric_columns:
         products[column] = pd.to_numeric(products[column], errors="coerce")
     score = pd.to_numeric(products["nutriscore_score"], errors="coerce")
     products["nutriscore_score"] = score.astype("Int64")

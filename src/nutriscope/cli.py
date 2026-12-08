@@ -1,8 +1,9 @@
-"""Ligne de commande de NutriScope : `python -m nutriscope <download|filter|load>`."""
+"""Ligne de commande de NutriScope : `python -m nutriscope <download|filter|clean|load>`."""
 
 import argparse
 
 from nutriscope import config
+from nutriscope.data.clean_file import clean_file
 from nutriscope.data.download import download_file
 from nutriscope.data.filtering import extract_country
 from nutriscope.data.load import load_database
@@ -14,7 +15,7 @@ BYTES_PER_MB = 1_000_000
 def build_parser() -> argparse.ArgumentParser:
     """Décrit les commandes acceptées par la ligne de commande.
 
-    Retour : le parser argparse, avec les commandes `download`, `filter` et `load`.
+    Retour : le parser argparse, avec les commandes `download`, `filter`, `clean` et `load`.
     """
     parser = argparse.ArgumentParser(prog="nutriscope")
     # required=True : lancer `python -m nutriscope` sans commande affiche une erreur
@@ -28,8 +29,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extrait les produits français du CSV brut dans data/interim/",
     )
     subparsers.add_parser(
+        "clean",
+        help="Nettoie les produits français dans data/processed/ et écrit le rapport",
+    )
+    subparsers.add_parser(
         "load",
-        help="Recrée la base PostgreSQL et la remplit avec les produits français",
+        help="Recrée la base PostgreSQL et la remplit avec les produits nettoyés",
     )
     return parser
 
@@ -56,12 +61,30 @@ def run_filter() -> None:
     print(f"Fichier France : {path} ({size_mb:.0f} Mo)")
 
 
+def run_clean() -> None:
+    """Nettoie le CSV France, puis affiche les volumes et les chemins écrits.
+
+    Erreurs : celles de clean_file (CSV absent, colonne manquante, disque) remontent telles quelles.
+    """
+    report = clean_file(
+        config.FRANCE_CSV_PATH,
+        config.CLEAN_PARQUET_PATH,
+        config.CLEANING_REPORT_PATH,
+    )
+
+    print(f"Lignes avant nettoyage : {report['Lignes avant nettoyage']}")
+    print(f"Lignes après nettoyage : {report['Lignes après nettoyage']}")
+    print(f"Fichier propre : {config.CLEAN_PARQUET_PATH}")
+    print(f"Rapport : {config.CLEANING_REPORT_PATH}")
+
+
 def run_load() -> None:
     """Recrée et remplit la base, puis affiche le nombre de lignes par table.
 
-    Erreurs : celles de load_database (CSV absent, .env incomplet, base injoignable) remontent telles quelles.
+    Erreurs : celles de load_database (fichier nettoyé absent, .env incomplet,
+    base injoignable) remontent telles quelles.
     """
-    counts = load_database(config.FRANCE_CSV_PATH, config.SCHEMA_SQL_PATH)
+    counts = load_database(config.CLEAN_PARQUET_PATH, config.SCHEMA_SQL_PATH)
 
     print("Base chargée :")
     for table_name, row_count in counts.items():
@@ -82,5 +105,7 @@ def main(argv: list[str] | None = None) -> None:
         run_download()
     elif args.command == "filter":
         run_filter()
+    elif args.command == "clean":
+        run_clean()
     elif args.command == "load":
         run_load()

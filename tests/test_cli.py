@@ -69,19 +69,39 @@ def test_filter_command_calls_extract_country(monkeypatch, tmp_path: Path) -> No
     assert country_tag == "en:france"
 
 
-def test_load_command_calls_load_database(monkeypatch, capsys) -> None:
-    """`load` appelle load_database avec le CSV France et le schéma SQL, puis affiche les comptes."""
+def test_clean_command_calls_clean_file(monkeypatch, capsys) -> None:
+    """`clean` appelle clean_file avec le CSV France, le Parquet propre et le rapport, puis affiche les volumes."""
     calls = []
 
-    def fake_load_database(csv_path: Path, sql_path: Path) -> dict[str, int]:
-        calls.append((csv_path, sql_path))
+    def fake_clean_file(csv_path: Path, parquet_path: Path, report_path: Path) -> dict[str, int]:
+        calls.append((csv_path, parquet_path, report_path))
+        return {"Lignes avant nettoyage": 10, "Lignes après nettoyage": 8}
+
+    monkeypatch.setattr(cli, "clean_file", fake_clean_file)
+
+    cli.main(["clean"])
+
+    assert calls == [
+        (config.FRANCE_CSV_PATH, config.CLEAN_PARQUET_PATH, config.CLEANING_REPORT_PATH)
+    ]
+    output = capsys.readouterr().out
+    assert "Lignes avant nettoyage : 10" in output
+    assert "Lignes après nettoyage : 8" in output
+
+
+def test_load_command_calls_load_database(monkeypatch, capsys) -> None:
+    """`load` appelle load_database avec le fichier nettoyé et le schéma SQL, puis affiche les comptes."""
+    calls = []
+
+    def fake_load_database(parquet_path: Path, sql_path: Path) -> dict[str, int]:
+        calls.append((parquet_path, sql_path))
         return {"produits": 3, "marques": 2}
 
     monkeypatch.setattr(cli, "load_database", fake_load_database)
 
     cli.main(["load"])
 
-    assert calls == [(config.FRANCE_CSV_PATH, config.SCHEMA_SQL_PATH)]
+    assert calls == [(config.CLEAN_PARQUET_PATH, config.SCHEMA_SQL_PATH)]
     output = capsys.readouterr().out
     assert "produits : 3 lignes" in output
     assert "marques : 2 lignes" in output
