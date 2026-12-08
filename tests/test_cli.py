@@ -105,3 +105,45 @@ def test_load_command_calls_load_database(monkeypatch, capsys) -> None:
     output = capsys.readouterr().out
     assert "produits : 3 lignes" in output
     assert "marques : 2 lignes" in output
+
+
+def test_partition_command_calls_write_partitioned_parquet(monkeypatch, capsys) -> None:
+    """`partition` convertit le fichier nettoyé vers data/parquet/ et affiche les comptes par rayon."""
+    calls = []
+
+    def fake_write_partitioned_parquet(clean_path: Path, output_dir: Path) -> dict[str, int]:
+        calls.append((clean_path, output_dir))
+        return {"Beverages": 2, "inconnu": 1}
+
+    monkeypatch.setattr(cli, "write_partitioned_parquet", fake_write_partitioned_parquet)
+
+    cli.main(["partition"])
+
+    assert calls == [(config.CLEAN_PARQUET_PATH, config.PARQUET_DIR)]
+    assert "Beverages : 2 produits" in capsys.readouterr().out
+
+
+def test_features_command_uses_today_date(monkeypatch) -> None:
+    """`features` écrit dans data/features/ un fichier daté du jour (AAAA-MM-JJ)."""
+    calls = []
+
+    def fake_write_features(parquet_dir: Path, output_dir: Path, run_date: str) -> Path:
+        calls.append((parquet_dir, output_dir, run_date))
+        return output_dir / f"features_{run_date}.parquet"
+
+    monkeypatch.setattr(cli, "write_features", fake_write_features)
+
+    cli.main(["features"])
+
+    assert calls == [(config.PARQUET_DIR, config.FEATURES_DIR, cli.date.today().isoformat())]
+
+
+def test_connect_postgres_or_none_without_env(monkeypatch) -> None:
+    """Sans .env complet, le benchmark continue sans PostgreSQL au lieu de s'arrêter."""
+
+    def fake_get_engine():
+        raise ValueError("Variable POSTGRES_USER absente")
+
+    monkeypatch.setattr(cli, "get_engine", fake_get_engine)
+
+    assert cli.connect_postgres_or_none() is None

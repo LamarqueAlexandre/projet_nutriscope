@@ -1,12 +1,30 @@
-"""Ligne de commande de NutriScope : `python -m nutriscope <download|filter|clean|load>`."""
+"""Ligne de commande de NutriScope : `python -m nutriscope <commande>`.
+
+Commandes : download, filter, clean, load (TP 1 à 9) ; partition, control, bench,
+features (TP 12).
+"""
 
 import argparse
+from datetime import date
+
+from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 
 from nutriscope import config
+from nutriscope.analysis.benchmark import (
+    benchmark_to_markdown,
+    folder_size_mb,
+    pick_barcode,
+    run_benchmark,
+)
+from nutriscope.analysis.control import run_control_queries
 from nutriscope.data.clean_file import clean_file
+from nutriscope.data.database import get_engine
 from nutriscope.data.download import download_file
 from nutriscope.data.filtering import extract_country
 from nutriscope.data.load import load_database
+from nutriscope.data.storage import export_clean_csv, write_partitioned_parquet
+from nutriscope.ml.features import write_features
 
 BYTES_PER_GB = 1_000_000_000
 BYTES_PER_MB = 1_000_000
@@ -15,7 +33,7 @@ BYTES_PER_MB = 1_000_000
 def build_parser() -> argparse.ArgumentParser:
     """Décrit les commandes acceptées par la ligne de commande.
 
-    Retour : le parser argparse, avec les commandes `download`, `filter`, `clean` et `load`.
+    Retour : le parser argparse, avec une sous-commande par étape.
     """
     parser = argparse.ArgumentParser(prog="nutriscope")
     # required=True : lancer `python -m nutriscope` sans commande affiche une erreur
@@ -35,6 +53,22 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "load",
         help="Recrée la base PostgreSQL et la remplit avec les produits nettoyés",
+    )
+    subparsers.add_parser(
+        "partition",
+        help="Convertit les produits nettoyés en Parquet partitionné par rayon dans data/parquet/",
+    )
+    subparsers.add_parser(
+        "control",
+        help="Rejoue les requêtes de contrôle du TP 4 en DuckDB sur data/parquet/",
+    )
+    subparsers.add_parser(
+        "bench",
+        help="Compare CSV, PostgreSQL et Parquet + DuckDB, et écrit docs/data/benchmark.md",
+    )
+    subparsers.add_parser(
+        "features",
+        help="Écrit le jeu ML features_<date>.parquet et son schéma dans data/features/",
     )
     return parser
 
@@ -91,6 +125,87 @@ def run_load() -> None:
         print(f"  {table_name} : {row_count} lignes")
 
 
+def run_partition() -> None:
+    """Écrit le Parquet partitionné, puis affiche le nombre de produits par rayon.
+
+    Erreurs : celles de write_partitioned_parquet (fichier nettoyé absent, DuckDB).
+    """
+    counts = write_partitioned_parquet(config.CLEAN_PARQUET_PATH, config.PARQUET_DIR)
+
+    print(f"Parquet partitionné : {config.PARQUET_DIR}")
+    for rayon, row_count in counts.items():
+        print(f"  {rayon} : {row_count} produits")
+
+
+def run_control() -> None:
+    """Rejoue les requêtes de contrôle en DuckDB et affiche chaque résultat.
+
+    Erreurs : celles de run_control_queries (Parquet absent, requête fausse).
+    """
+    results = run_control_queries(config.PARQUET_DIR, config.CONTROL_DUCKDB_SQL_PATH)
+
+    for number, result in enumerate(results, start=1):
+        print(f"--- Résultat {number} ---")
+        # max_colwidth : la liste des codes en double peut faire des milliers de caractères
+        print(result.to_string(index=False, max_colwidth=60))
+        print()
+
+
+def connect_postgres_or_none() -> Engine | None:
+    """Ouvre la connexion PostgreSQL si la base est joignable, sinon renvoie None.
+
+    Le benchmark continue sans PostgreSQL (par exemple si Docker est arrêté),
+    et le dit à l'écran au lieu de s'arrêter.
+
+    Retour : un Engine qui fonctionne, ou None.
+    """
+    try:
+        engine = get_engine()
+        with engine.connect():
+            pass
+    except (ValueError, OperationalError) as error:
+        print(f"PostgreSQL ne sera pas mesuré : {error}")
+        return None
+    return engine
+
+
+def run_bench() -> None:
+    """Lance le benchmark, puis écrit le rapport Markdown.
+
+    Le CSV de comparaison est créé s'il n'existe pas encore.
+    Erreurs : celles de export_clean_csv et run_benchmark (fichiers absents, DuckDB, SQL).
+    """
+    if not config.PARQUET_DIR.exists():
+        raise FileNotFoundError(
+            f"Dossier introuvable : {config.PARQUET_DIR}. Lance d'abord `python -m nutriscope partition`."
+        )
+    if not config.CLEAN_CSV_PATH.exists():
+        export_clean_csv(config.CLEAN_PARQUET_PATH, config.CLEAN_CSV_PATH)
+
+    engine = connect_postgres_or_none()
+    code = pick_barcode(config.PARQUET_DIR)
+    results = run_benchmark(config.CLEAN_CSV_PATH, config.PARQUET_DIR, engine, code)
+
+    sizes_mb = {
+        "CSV": folder_size_mb(config.CLEAN_CSV_PATH),
+        "Parquet partitionné (ZSTD)": folder_size_mb(config.PARQUET_DIR),
+    }
+    report = benchmark_to_markdown(results, sizes_mb)
+    config.BENCHMARK_REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.BENCHMARK_REPORT_PATH.write_text(report, encoding="utf-8")
+    print(f"Rapport : {config.BENCHMARK_REPORT_PATH}")
+
+
+def run_features() -> None:
+    """Écrit le jeu ML daté du jour et son schéma, puis affiche le chemin.
+
+    Erreurs : celles de write_features (Parquet absent, DuckDB).
+    """
+    path = write_features(config.PARQUET_DIR, config.FEATURES_DIR, date.today().isoformat())
+
+    print(f"Jeu ML : {path}")
+
+
 def main(argv: list[str] | None = None) -> None:
     """Lit la commande tapée et lance l'action correspondante.
 
@@ -109,3 +224,11 @@ def main(argv: list[str] | None = None) -> None:
         run_clean()
     elif args.command == "load":
         run_load()
+    elif args.command == "partition":
+        run_partition()
+    elif args.command == "control":
+        run_control()
+    elif args.command == "bench":
+        run_bench()
+    elif args.command == "features":
+        run_features()
