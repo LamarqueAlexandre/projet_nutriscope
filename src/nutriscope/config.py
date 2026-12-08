@@ -19,6 +19,15 @@ PROCESSED_DIR = DATA_DIR / "processed"
 CLEAN_PARQUET_PATH = PROCESSED_DIR / "food_france_clean.parquet"
 CLEANING_REPORT_PATH = PROJECT_ROOT / "docs" / "data" / "rapport_nettoyage.md"
 
+# Stockage analytique (TP 12) : Parquet partitionné par rayon, lu par DuckDB
+PARQUET_DIR = DATA_DIR / "parquet"
+# Même contenu que le Parquet nettoyé, en CSV : sert seulement au benchmark
+CLEAN_CSV_PATH = PROCESSED_DIR / "food_france_clean.csv"
+CONTROL_DUCKDB_SQL_PATH = PROJECT_ROOT / "sql" / "requetes_controle_duckdb.sql"
+BENCHMARK_REPORT_PATH = PROJECT_ROOT / "docs" / "data" / "benchmark.md"
+# Exports figés pour le ML (TP 12, lus au TP 14) : features_<date>.parquet + schema.json
+FEATURES_DIR = DATA_DIR / "features"
+
 # Schéma de la base PostgreSQL (TP 4), rejoué à chaque chargement
 SCHEMA_SQL_PATH = PROJECT_ROOT / "sql" / "schema_nutriscope.sql"
 CLEAN_DIR = DATA_DIR / 'clean'
