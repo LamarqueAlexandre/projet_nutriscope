@@ -27,6 +27,8 @@ CONTROL_DUCKDB_SQL_PATH = PROJECT_ROOT / "sql" / "requetes_controle_duckdb.sql"
 BENCHMARK_REPORT_PATH = PROJECT_ROOT / "docs" / "data" / "benchmark.md"
 # Exports figés pour le ML (TP 12, lus au TP 14) : features_<date>.parquet + schema.json
 FEATURES_DIR = DATA_DIR / "features"
+# Jeu ML figé avec son découpage train / test (TP 13), lu par les TP 14 et 15
+EXPORTS_DIR = DATA_DIR / "exports"
 
 # Schéma de la base PostgreSQL (TP 4), rejoué à chaque chargement
 SCHEMA_SQL_PATH = PROJECT_ROOT / "sql" / "schema_nutriscope.sql"

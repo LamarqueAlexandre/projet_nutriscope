@@ -94,3 +94,18 @@ def test_download_http_error_creates_no_file(monkeypatch, tmp_path: Path) -> Non
         download_file(FAKE_URL, destination)
 
     assert not destination.exists()
+
+
+def test_download_overwrite_replaces_existing_file(monkeypatch, tmp_path: Path) -> None:
+    """Avec overwrite=True, le fichier existant est retéléchargé et remplacé."""
+
+    def fake_get(url, **kwargs):
+        return FakeResponse([b"nouveau contenu"])
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    destination = tmp_path / "food.csv.gz"
+    destination.write_bytes(b"ancien contenu")
+
+    download_file(FAKE_URL, destination, overwrite=True)
+
+    assert destination.read_bytes() == b"nouveau contenu"

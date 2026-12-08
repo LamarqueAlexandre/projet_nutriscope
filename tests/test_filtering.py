@@ -97,3 +97,16 @@ def test_extract_country_missing_column_raises(tmp_path: Path) -> None:
         extract_country(source, destination, "en:france")
 
     assert not destination.exists()
+
+
+def test_extract_country_overwrite_replaces_existing_file(tmp_path: Path) -> None:
+    """Avec overwrite=True, le fichier France existant est réécrit à partir du brut."""
+    source = tmp_path / "food.csv.gz"
+    destination = tmp_path / "food_france.csv.gz"
+    write_raw_csv(source, RAW_CONTENT)
+    destination.write_bytes(b"ancien contenu")
+
+    extract_country(source, destination, "en:france", overwrite=True)
+
+    france = pd.read_csv(destination, sep="\t", dtype=str)
+    assert france["code"].tolist() == ["0012345", "333"]

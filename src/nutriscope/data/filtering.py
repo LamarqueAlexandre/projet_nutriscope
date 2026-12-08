@@ -71,14 +71,18 @@ def copy_country_rows(source: Path, destination: Path, country_tag: str) -> int:
     return rows_kept
 
 
-def extract_country(source: Path, destination: Path, country_tag: str) -> Path:
-    """Extrait du CSV brut les produits de `country_tag`, sans écraser un fichier existant.
+def extract_country(
+    source: Path, destination: Path, country_tag: str, overwrite: bool = False
+) -> Path:
+    """Extrait du CSV brut les produits de `country_tag`.
 
     Le fichier est d'abord écrit sous le nom `<destination>.part`, puis renommé
-    une fois complet.
+    une fois complet. Si `destination` existe déjà et que overwrite vaut False,
+    rien n'est réécrit.
 
     Paramètres : source, le CSV brut compressé ; destination, le fichier à produire
-    (les dossiers manquants sont créés) ; country_tag, par exemple "en:france".
+    (les dossiers manquants sont créés) ; country_tag, par exemple "en:france" ;
+    overwrite, True pour réécrire un fichier existant (utilisé par le pipeline).
     Retour : le chemin `destination`, qu'il vienne d'être écrit ou qu'il existait déjà.
     Erreurs : FileNotFoundError si le fichier brut n'existe pas ;
     ValueError si aucun produit ne correspond au pays ;
@@ -90,7 +94,7 @@ def extract_country(source: Path, destination: Path, country_tag: str) -> Path:
             "Lance d'abord `python -m nutriscope download`."
         )
 
-    if destination.exists():
+    if destination.exists() and not overwrite:
         print(f"{destination.name} existe déjà, extraction ignorée.")
         return destination
 

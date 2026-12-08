@@ -14,20 +14,22 @@ TIMEOUT_SECONDS = 30
 HEADERS = {"User-Agent": "NutriScope-TP/0.1 (formation)"}
 
 
-def download_file(url: str, destination: Path) -> Path:
-    """Télécharge `url` vers `destination` en streaming, sans écraser un fichier existant.
+def download_file(url: str, destination: Path, overwrite: bool = False) -> Path:
+    """Télécharge `url` vers `destination` en streaming.
 
     Le fichier est d'abord écrit sous le nom `<destination>.part`, puis renommé
-    une fois complet. Si `destination` existe déjà, rien n'est téléchargé.
+    une fois complet. Si `destination` existe déjà et que overwrite vaut False,
+    rien n'est téléchargé.
 
     Paramètres : url, l'adresse du fichier à télécharger ; destination, le chemin
-    local du fichier final (les dossiers manquants sont créés).
+    local du fichier final (les dossiers manquants sont créés) ; overwrite, True
+    pour retélécharger et remplacer un fichier existant (utilisé par le pipeline).
     Retour : le chemin `destination`, qu'il vienne d'être téléchargé ou qu'il existait déjà.
     Erreurs : requests.HTTPError si le serveur répond par une erreur (404, 500…) ;
     requests.Timeout ou requests.ConnectionError si le serveur ne répond pas ;
     OSError si l'écriture sur le disque échoue (disque plein, droits).
     """
-    if destination.exists():
+    if destination.exists() and not overwrite:
         print(f"{destination.name} existe déjà, téléchargement ignoré.")
         return destination
 
