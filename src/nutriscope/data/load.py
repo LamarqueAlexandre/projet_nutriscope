@@ -6,18 +6,29 @@ puis les remplit. La préparation est dans tables.py, l'accès à la base dans d
 
 from pathlib import Path
 
+import pandas as pd
+
 from nutriscope.data.database import get_engine, insert_tables, reset_schema
-from nutriscope.data.tables import prepare_tables, read_source
+from nutriscope.data.tables import prepare_tables
 
 
-def load_database(csv_path: Path, sql_path: Path) -> dict[str, int]:
-    """Détruit, recrée et remplit la base NutriScope à partir du CSV.
+def load_database(parquet_path: Path, sql_path: Path) -> dict[str, int]:
+    """Détruit, recrée et remplit la base NutriScope à partir du fichier nettoyé.
 
-    Paramètres : csv_path, le CSV des produits français ; sql_path, le schéma SQL.
+    La base ne reçoit que la sortie du nettoyage (TP 9), jamais le CSV brut.
+
+    Paramètres : parquet_path, le fichier produit par `python -m nutriscope clean` ;
+    sql_path, le schéma SQL.
     Retour : le nombre de lignes insérées, par table.
-    Erreurs : celles de read_source, get_engine, reset_schema et insert_tables.
+    Erreurs : FileNotFoundError si le fichier nettoyé n'existe pas ;
+    celles de get_engine, reset_schema et insert_tables.
     """
-    products = read_source(csv_path)
+    if not parquet_path.exists():
+        raise FileNotFoundError(
+            f"Fichier introuvable : {parquet_path}. Lance d'abord `python -m nutriscope clean`."
+        )
+
+    products = pd.read_parquet(parquet_path)
     tables = prepare_tables(products)
 
     engine = get_engine()

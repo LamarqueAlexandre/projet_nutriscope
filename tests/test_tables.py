@@ -31,8 +31,8 @@ def write_source(path: Path, rows: list[dict[str, str]]) -> None:
     pd.DataFrame(rows).to_csv(path, sep="\t", index=False)
 
 
-def test_read_source_drops_missing_and_duplicate_codes(tmp_path: Path) -> None:
-    """Les lignes sans code sont retirées et, pour un code en double, la première est gardée."""
+def test_read_source_drops_missing_codes_and_keeps_duplicates(tmp_path: Path) -> None:
+    """Les lignes sans code sont retirées ; les doublons restent, le nettoyage s'en charge."""
     path = tmp_path / "food_france.csv.gz"
     write_source(path, [
         make_source_row("001", product_name="premier"),
@@ -43,8 +43,17 @@ def test_read_source_drops_missing_and_duplicate_codes(tmp_path: Path) -> None:
 
     products = tables.read_source(path)
 
-    assert list(products["code"]) == ["001", "002"]
-    assert list(products["product_name"]) == ["premier", "autre"]
+    assert list(products["code"]) == ["001", "001", "002"]
+
+
+def test_read_source_reads_sodium_as_number(tmp_path: Path) -> None:
+    """Le sodium est lu et converti en nombre : le nettoyage en a besoin pour compléter le sel."""
+    path = tmp_path / "food_france.csv.gz"
+    write_source(path, [make_source_row("001", sodium_100g="0.4")])
+
+    products = tables.read_source(path)
+
+    assert products["sodium_100g"][0] == 0.4
 
 
 def test_read_source_keeps_leading_zeros_and_converts_numbers(tmp_path: Path) -> None:
