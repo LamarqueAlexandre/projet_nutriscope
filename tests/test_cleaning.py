@@ -10,19 +10,24 @@ import pandas as pd
 import pytest
 
 from nutriscope.data.cleaning import (
+    KEY_NUTRIENT_COLUMNS,
     bound_energy,
     bound_nutrients,
     clean,
     count_touched_rows,
     deduplicate_barcodes,
+    drop_rows_without_nutrients,
     impute_energy,
     impute_kcal_from_macros,
     impute_salt_sodium,
     normalize_empty_categories,
     normalize_grade,
-    remove_zero_energy,
+    remove_energy_mismatch,
+    remove_inconsistent_sub_nutrients,
     report_to_markdown,
 )
+
+NAN = float("nan")
 
 
 def test_deduplicate_barcodes_keeps_most_complete_row() -> None:
@@ -126,14 +131,31 @@ def test_normalize_empty_categories_ignores_missing_columns() -> None:
     assert "pnns_groups_2" not in result.columns
 
 
-def test_remove_zero_energy_removes_contradictory_zeros() -> None:
-    """Un 0 face à une valeur positive devient NA ; deux zéros sont gardés."""
+def test_remove_energy_mismatch_trusts_kj() -> None:
+    """Rapport hors de [3,9 ; 4,5] : les kcal passent à NA, les kJ sont gardés."""
+    products = pd.DataFrame({
+        # truite fumée du notebook : 707 kcal pour 704,6 kJ (rapport proche de 1)
+        "energy-kcal_100g": [707.0, 100.0],
+        "energy-kj_100g": [704.6, 418.4],
+    })
+
+    result = remove_energy_mismatch(products)
+
+    assert pd.isna(result["energy-kcal_100g"][0])
+    assert result["energy-kj_100g"][0] == 704.6
+    # rapport 4,184 : cohérent, rien ne change
+    assert result["energy-kcal_100g"][1] == 100.0
+    assert result["energy-kj_100g"][1] == 418.4
+
+
+def test_remove_energy_mismatch_handles_zeros() -> None:
+    """0 kcal avec des kJ : kcal à NA. 0 kJ avec des kcal : kJ à NA. Deux zéros : gardés."""
     products = pd.DataFrame({
         "energy-kcal_100g": [0.0, 200.0, 0.0],
         "energy-kj_100g": [1500.0, 0.0, 0.0],
     })
 
-    result = remove_zero_energy(products)
+    result = remove_energy_mismatch(products)
 
     assert pd.isna(result["energy-kcal_100g"][0])
     assert result["energy-kj_100g"][0] == 1500.0
@@ -141,6 +163,42 @@ def test_remove_zero_energy_removes_contradictory_zeros() -> None:
     assert pd.isna(result["energy-kj_100g"][1])
     assert result["energy-kcal_100g"][2] == 0.0
     assert result["energy-kj_100g"][2] == 0.0
+
+
+def test_remove_energy_mismatch_ignores_missing_values() -> None:
+    """Si une des deux énergies manque, il n'y a pas de rapport à calculer : rien ne change."""
+    products = pd.DataFrame({
+        "energy-kcal_100g": [NAN, 250.0],
+        "energy-kj_100g": [500.0, NAN],
+    })
+
+    result = remove_energy_mismatch(products)
+
+    assert pd.isna(result["energy-kcal_100g"][0])
+    assert result["energy-kj_100g"][0] == 500.0
+    assert result["energy-kcal_100g"][1] == 250.0
+    assert pd.isna(result["energy-kj_100g"][1])
+
+
+def test_remove_inconsistent_sub_nutrients() -> None:
+    """Sucres > glucides + 0,5 g ou saturés > lipides + 0,5 g : la partie passe à NA."""
+    products = pd.DataFrame({
+        "sugars_100g": [12.0, 10.4, 5.0, 5.0],
+        "carbohydrates_100g": [10.0, 10.0, 10.0, NAN],
+        "saturated-fat_100g": [1.0, 1.0, 3.0, 1.0],
+        "fat_100g": [2.0, 2.0, 2.0, 2.0],
+    })
+
+    result = remove_inconsistent_sub_nutrients(products)
+
+    # ligne 0 : 12 g de sucres pour 10 g de glucides
+    assert pd.isna(result["sugars_100g"][0])
+    # ligne 1 : 10,4 g pour 10 g, dans la tolérance de 0,5 g
+    assert result["sugars_100g"][1] == 10.4
+    # ligne 2 : 3 g de saturés pour 2 g de lipides
+    assert pd.isna(result["saturated-fat_100g"][2])
+    # ligne 3 : glucides inconnus, on ne peut pas comparer, on garde
+    assert result["sugars_100g"][3] == 5.0
 
 
 def test_impute_energy_fills_both_directions_without_overwriting() -> None:
@@ -158,26 +216,31 @@ def test_impute_energy_fills_both_directions_without_overwriting() -> None:
     assert result["energy-kj_100g"][2] == 1000.0
 
 
-def test_impute_kcal_from_macros_fills_only_missing_kcal() -> None:
-    """kcal = 4 x glucides + 4 x protéines + 9 x lipides, seulement si les kcal manquent."""
+def test_impute_kcal_from_macros_fills_only_when_no_energy_at_all() -> None:
+    """kcal = 4 x glucides + 4 x protéines + 9 x lipides, seulement si kcal et kJ manquent."""
     products = pd.DataFrame({
-        "energy-kcal_100g": [None, 500.0],
-        "carbohydrates_100g": [10.0, 10.0],
-        "proteins_100g": [5.0, 5.0],
-        "fat_100g": [2.0, 2.0],
+        "energy-kcal_100g": [NAN, 500.0, NAN],
+        "energy-kj_100g": [NAN, NAN, 418.4],
+        "carbohydrates_100g": [10.0, 10.0, 10.0],
+        "proteins_100g": [5.0, 5.0, 5.0],
+        "fat_100g": [2.0, 2.0, 2.0],
     })
 
     result = impute_kcal_from_macros(products)
 
     # 4 x 10 + 4 x 5 + 9 x 2 = 78
     assert result["energy-kcal_100g"][0] == pytest.approx(78.0)
+    # kcal déjà renseignées : pas touchées
     assert result["energy-kcal_100g"][1] == 500.0
+    # kJ connus : c'est impute_energy qui calculera les kcal, pas l'estimation
+    assert pd.isna(result["energy-kcal_100g"][2])
 
 
 def test_impute_kcal_from_macros_needs_all_three_macros() -> None:
     """Si un macronutriment manque, les kcal restent manquantes."""
     products = pd.DataFrame({
-        "energy-kcal_100g": [float("nan")],
+        "energy-kcal_100g": [NAN],
+        "energy-kj_100g": [NAN],
         "carbohydrates_100g": [10.0],
         "proteins_100g": [float("nan")],
         "fat_100g": [2.0],
@@ -230,16 +293,31 @@ def test_bound_energy_sets_impossible_values_to_na() -> None:
     assert pd.isna(result["energy-kj_100g"][1])
 
 
+def test_drop_rows_without_nutrients() -> None:
+    """Un produit sans aucune valeur nutritionnelle est retiré ; une seule valeur suffit pour rester."""
+    products = pd.DataFrame({"code": ["001", "002"]})
+    for column in KEY_NUTRIENT_COLUMNS:
+        products[column] = NAN
+    products.loc[1, "salt_100g"] = 1.0
+
+    result = drop_rows_without_nutrients(products)
+
+    assert list(result["code"]) == ["002"]
+
+
 def make_clean_input(**columns: list) -> pd.DataFrame:
-    """Crée un produit avec toutes les colonnes attendues par clean, modifiables par argument."""
+    """Crée un produit cohérent avec toutes les colonnes attendues par clean, modifiables par argument."""
     data = {
         "code": ["001"],
         "nutriscore_grade": ["a"],
         "energy-kcal_100g": [100.0],
         "energy-kj_100g": [418.4],
         "carbohydrates_100g": [10.0],
+        "sugars_100g": [5.0],
         "proteins_100g": [5.0],
         "fat_100g": [2.0],
+        "saturated-fat_100g": [1.0],
+        "fiber_100g": [1.0],
         "salt_100g": [1.0],
         "sodium_100g": [0.4],
     }
@@ -273,6 +351,60 @@ def test_clean_removes_not_applicable_grade() -> None:
     result, report = clean(products)
 
     assert pd.isna(result["nutriscore_grade"][0])
+
+
+# --- Idempotence : appliquer une règle deux fois donne le même résultat qu'une fois ---
+
+
+def make_messy_products() -> pd.DataFrame:
+    """Six produits avec un défaut chacun (doublon, note, rayon, énergie, sucres, sel, vide)."""
+    return pd.DataFrame({
+        "code": ["001", "001", "002", "003", "004", "005"],
+        "nutriscore_grade": ["A", "a", "unknown", "not-applicable", "b", None],
+        "pnns_groups_1": ["Beverages", "unknown", "", "Sugary snacks", None, "Beverages"],
+        "energy-kcal_100g": [0.0, 100.0, 707.0, 200.0, NAN, NAN],
+        "energy-kj_100g": [1500.0, 418.4, 704.6, 0.0, NAN, NAN],
+        "fat_100g": [2.0, 2.0, 150.0, 2.0, 10.0, NAN],
+        "saturated-fat_100g": [1.0, 1.0, 1.0, 5.0, 1.0, NAN],
+        "carbohydrates_100g": [10.0, 10.0, 10.0, 10.0, 20.0, NAN],
+        "sugars_100g": [5.0, 5.0, 12.0, 5.0, 5.0, NAN],
+        "fiber_100g": [1.0, 1.0, 1.0, 1.0, NAN, NAN],
+        "proteins_100g": [5.0, 5.0, 5.0, 5.0, 5.0, NAN],
+        "salt_100g": [NAN, 1.0, 1.0, 1.0, 1.0, NAN],
+        "sodium_100g": [50.0, 0.4, 0.4, 0.4, NAN, NAN],
+    })
+
+
+def test_every_rule_is_idempotent() -> None:
+    """Chaque règle, appliquée une deuxième fois, ne change plus rien (cours 3.2)."""
+    # En Python, une fonction est une valeur comme une autre : on peut la ranger dans une liste
+    rules = [
+        deduplicate_barcodes,
+        normalize_grade,
+        normalize_empty_categories,
+        bound_nutrients,
+        bound_energy,
+        remove_energy_mismatch,
+        remove_inconsistent_sub_nutrients,
+        impute_kcal_from_macros,
+        impute_energy,
+        impute_salt_sodium,
+        drop_rows_without_nutrients,
+    ]
+    products = make_messy_products()
+
+    for rule in rules:
+        once = rule(products)
+        twice = rule(once)
+        pd.testing.assert_frame_equal(once, twice)
+
+
+def test_clean_is_idempotent() -> None:
+    """Nettoyer des données déjà nettoyées ne change plus rien."""
+    once, first_report = clean(make_messy_products())
+    twice, second_report = clean(once)
+
+    pd.testing.assert_frame_equal(once, twice)
 
 
 # --- Rapport de nettoyage ------------------------------------------------------------
